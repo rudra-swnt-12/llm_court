@@ -1,0 +1,23 @@
+{
+  "version": "groq-smoke-registry/v1",
+  "models": [
+    {
+      "provider": "groq",
+      "name": "openai/gpt-oss-20b",
+      "version": "catalog-2026-12-26",
+      "family": "gpt-oss",
+      "endpoint": "https://api.groq.com/openai/v1/chat/completions",
+      "reasoning": "low",
+      "max_requests_per_minute": 4
+    },
+    {
+      "provider": "groq",
+      "name": "qwen/qwen3.8-27b",
+      "version": "catalog-2026-12-26-preview",
+      "family": "qwen",
+      "endpoint": "https://api.groq.com/openai/v1/chat/completions",
+      "reasoning": "none",
+      "max_requests_per_minute": 4
+    }
+  ]
+}
