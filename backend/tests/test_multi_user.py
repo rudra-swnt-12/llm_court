@@ -219,3 +219,77 @@ def test_publication_requires_preview_redacts_and_revokes(tenants):
             assert guest.get(path + suffix).status_code == 404
         assert guest.get(API + "/public-cases").json() == []
         assert alice.get(f"{API}/cases/{case_id}/trial").status_code == 200
+
+
+def test_jury_blinding_duplicates_community_review_and_admissibility(tenants, monkeypatch):
+    alice, bob, engine, _ = tenants
+    assert sign_in(alice, "alice").status_code == sign_in(bob, "bob").status_code == 204
+    case_id = create(alice)
+    seal(alice, engine, case_id)
+    snapshot = publish_case(alice, case_id)
+    public = f"{API}/public-cases/{case_id}"
+    owner = f"{API}/cases/{case_id}"
+    origin = {"Origin": BASE}
+    criterion = snapshot["criteria"][0]["digest"]
+    target = {"target_id": next(node["id"] for node in snapshot["graph"]["nodes"] if node["kind"] == "criterion"),
+              "revision_id": snapshot["revisions"][0]["id"]}
+    alice_vote = {**target, "outcome": "OBJECT", "rationale": "Only two boundary inputs are relevant."}
+    first = alice.post(public + "/jury", headers=origin, json=alice_vote)
+    assert first.status_code == 201, first.text
+    assert bob.get(public + "/community").json() == []
+    assert not any(node["kind"] == "community" for node in bob.get(public + "/graph").json()["nodes"])
+    with TestClient(app, base_url=BASE) as guest:
+        assert guest.get(public + "/community").json() == []
+        assert guest.post(public + "/jury", json=alice_vote).status_code == 401
+    assert alice.post(public + "/jury", headers=origin, json=alice_vote).status_code == 409
+    assert bob.post(public + "/jury", headers=origin, json={
+        **target, "outcome": "ABSTAIN", "rationale": "Further testing requested.",
+    }).status_code == 201
+    assert {item["outcome"] for item in bob.get(public + "/community").json()} == {"OBJECT", "ABSTAIN"}
+    assert alice.post(owner + "/community/jury-round", headers=origin, json=target).json() == 2
+    assert bob.post(public + "/jury", headers=origin, json={**alice_vote, "round": 2}).status_code == 201
+    assert len(alice.get(public + "/community").json()) == 2
+
+    objection = bob.post(public + "/objections", headers=origin, json={
+        **target, "category": "scope", "explanation": "Review the upper bound.",
+    })
+    assert objection.status_code == 201
+    objection_id = objection.json()["id"]
+    review_url = owner + f"/community/objections/{objection_id}"
+    review = {"state": "UNDER_REVIEW", "reason": "Checking the declared criterion."}
+    assert bob.put(review_url, headers=origin, json=review).status_code == 404
+    assert alice.put(review_url, headers=origin, json=review).json()["state"] == "UNDER_REVIEW"
+    accepted = alice.put(review_url, headers=origin, json={"state": "ACCEPTED", "reason": "A retry is warranted."})
+    assert accepted.json()["authority"] == "ADVISORY_ONLY"
+
+    evidence = bob.post(public + "/evidence", headers=origin, json={
+        **target, "category": "counterexample", "explanation": "The upper bound should be included.",
+        "criterion_digest": criterion, "input_value": 18, "expected": True,
+    })
+    assert evidence.status_code == 201, evidence.text
+    assert evidence.json()["state"] == "PROPOSED"
+    verify_url = owner + f"/community/evidence/{evidence.json()['id']}/verify"
+    assert bob.post(verify_url, headers=origin).status_code == 404
+    verification = alice.post(verify_url, headers=origin)
+    assert verification.status_code == 200
+    assert verification.json()["state"] == "CORROBORATED", verification.text
+    assert verification.json()["validation_evidence_id"] in {item["id"] for item in snapshot["evidence"]}
+    assert any(edge["relationship"] == "corroborated_by" for edge in bob.get(public + "/graph").json()["edges"])
+    assert alice.get(public).json()["verdicts"] == snapshot["verdicts"]
+    appeal = alice.post(owner + "/appeals", headers={**origin, "Idempotency-Key": "accepted-objection"},
+                        json={"category": "objection_review", "target_id": objection_id, "reason": "Recheck the finding."})
+    assert appeal.status_code == 202, appeal.text
+    assert bob.post(public + f"/community/{objection_id}/report", headers=origin,
+                    json={"reason": "Moderator review requested."}).status_code == 204
+    assert bob.get(API + "/moderation/reports").status_code == 403
+    monkeypatch.setattr(settings, "OWNER_TOKEN", SecretStr("administrator-test"))
+    admin = {"Authorization": "Bearer administrator-test"}
+    with TestClient(app, base_url=BASE) as moderator:
+        assert moderator.get(API + "/moderation/reports", headers=admin).json()[0]["entry_id"] == objection_id
+        assert moderator.put(f"{API}/moderation/cases/{case_id}/entries/{objection_id}",
+                             headers=admin, json={"hide": True}).status_code == 204
+    assert all(item["id"] != objection_id for item in bob.get(public + "/community").json())
+    assert alice.delete(owner + "/publication", headers=origin).status_code == 204
+    assert bob.get(public + "/community").status_code == 404
+    assert bob.post(public + "/jury", headers=origin, json=alice_vote).status_code == 404
+    assert alice.get(owner + "/community").json()[0]["id"] == evidence.json()["id"]

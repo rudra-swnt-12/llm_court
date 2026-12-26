@@ -21,6 +21,7 @@ class EntityKind(StrEnum):
     POLICY = "policy"
     DERIVATION = "derivation"
     FILING = "filing"
+    COMMUNITY = "community"
     VERDICT = "verdict"
 
 

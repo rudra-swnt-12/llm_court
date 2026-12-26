@@ -4,6 +4,210 @@
  */
 
 export interface paths {
+    "/api/v1/public-cases/{case_id}/community": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Community */
+        get: operations["community_api_v1_public_cases__case_id__community_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-cases/{case_id}/jury-round": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Round */
+        get: operations["get_round_api_v1_public_cases__case_id__jury_round_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/community/jury-round": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Round */
+        post: operations["open_round_api_v1_cases__case_id__community_jury_round_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-cases/{case_id}/jury": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Assessment */
+        post: operations["submit_assessment_api_v1_public_cases__case_id__jury_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-cases/{case_id}/objections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Objection */
+        post: operations["submit_objection_api_v1_public_cases__case_id__objections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-cases/{case_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose Evidence */
+        post: operations["propose_evidence_api_v1_public_cases__case_id__evidence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/community": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner Records */
+        get: operations["owner_records_api_v1_cases__case_id__community_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/community/objections/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Review Objection */
+        put: operations["review_objection_api_v1_cases__case_id__community_objections__entry_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/community/evidence/{entry_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Proposal */
+        post: operations["verify_proposal_api_v1_cases__case_id__community_evidence__entry_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-cases/{case_id}/community/{entry_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report */
+        post: operations["report_api_v1_public_cases__case_id__community__entry_id__report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review Reports */
+        get: operations["review_reports_api_v1_moderation_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/moderation/cases/{case_id}/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Moderate */
+        put: operations["moderate_api_v1_moderation_cases__case_id__entries__entry_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/my-cases": {
         parameters: {
             query?: never;
@@ -675,6 +879,30 @@ export interface components {
             /** Elapsed Ms */
             elapsed_ms: number;
         };
+        /** AssessmentInput */
+        AssessmentInput: {
+            /** Target Id */
+            target_id: string;
+            /** Revision Id */
+            revision_id: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "SUPPORT" | "OBJECT" | "ABSTAIN";
+            /** Rationale */
+            rationale: string;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: string[];
+            /**
+             * Round
+             * @default 1
+             */
+            round: number;
+        };
         /** BoundaryCertificate */
         BoundaryCertificate: {
             /** Status */
@@ -719,6 +947,74 @@ export interface components {
             query: string;
             /** Image Url */
             image_url?: string | null;
+        };
+        /** CommunityObjection */
+        CommunityObjection: {
+            /** Target Id */
+            target_id: string;
+            /** Revision Id */
+            revision_id: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "scope" | "verification" | "argument" | "policy" | "revision" | "verdict";
+            /** Explanation */
+            explanation: string;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: string[];
+        };
+        /** CommunityRecord */
+        CommunityRecord: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "human_assessment" | "objection" | "evidence";
+            /** Author */
+            author: string;
+            /**
+             * Authority
+             * @default ADVISORY_ONLY
+             * @constant
+             */
+            authority: "ADVISORY_ONLY";
+            /** State */
+            state: string;
+            /** Target Id */
+            target_id: string;
+            /** Revision Id */
+            revision_id: string;
+            /** Text */
+            text: string;
+            /** Category */
+            category?: string | null;
+            /** Outcome */
+            outcome?: string | null;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: string[];
+            /** Round */
+            round?: number | null;
+            /** Resolution */
+            resolution?: string | null;
+            /** Criterion Digest */
+            criterion_digest?: string | null;
+            /** Input Value */
+            input_value?: number | null;
+            /** Expected */
+            expected?: boolean | null;
+            /** Source Line */
+            source_line?: number | null;
+            /** Validation Evidence Id */
+            validation_evidence_id?: string | null;
         };
         /** ConfirmPublication */
         ConfirmPublication: {
@@ -826,7 +1122,29 @@ export interface components {
          * EntityKind
          * @enum {string}
          */
-        EntityKind: "agent" | "criterion" | "knowledge" | "precedent" | "revision" | "evidence" | "claim" | "argument" | "policy" | "derivation" | "filing" | "verdict";
+        EntityKind: "agent" | "criterion" | "knowledge" | "precedent" | "revision" | "evidence" | "claim" | "argument" | "policy" | "derivation" | "filing" | "community" | "verdict";
+        /** EvidenceProposal */
+        EvidenceProposal: {
+            /** Target Id */
+            target_id: string;
+            /** Revision Id */
+            revision_id: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "counterexample" | "test_case" | "expected_output" | "source_observation" | "explanation";
+            /** Explanation */
+            explanation: string;
+            /** Criterion Digest */
+            criterion_digest: string;
+            /** Input Value */
+            input_value?: number | null;
+            /** Expected */
+            expected?: boolean | null;
+            /** Source Line */
+            source_line?: number | null;
+        };
         /** EvidenceRecord */
         EvidenceRecord: {
             /** Id */
@@ -1121,6 +1439,11 @@ export interface components {
             family: string;
             /** Synthetic */
             synthetic: boolean;
+        };
+        /** Moderate */
+        Moderate: {
+            /** Hide */
+            hide: boolean;
         };
         /** Objection */
         Objection: {
@@ -1422,6 +1745,22 @@ export interface components {
             /** Weight */
             weight: number;
         };
+        /** ReportInput */
+        ReportInput: {
+            /** Reason */
+            reason: string;
+        };
+        /** ReportView */
+        ReportView: {
+            /** Entry Id */
+            entry_id: string;
+            /** Case Id */
+            case_id: string;
+            /** Reason */
+            reason: string;
+            /** Created At */
+            created_at: number;
+        };
         /** RetrievalHit */
         RetrievalHit: {
             /** Case Id */
@@ -1436,6 +1775,16 @@ export interface components {
             channels: string[];
             /** Rank Score */
             rank_score: number;
+        };
+        /** Review */
+        Review: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "UNDER_REVIEW" | "ACCEPTED" | "REJECTED" | "UNRESOLVED";
+            /** Reason */
+            reason: string;
         };
         /** Revision */
         Revision: {
@@ -1506,6 +1855,13 @@ export interface components {
              * @default []
              */
             rules: string[];
+        };
+        /** Target */
+        Target: {
+            /** Target Id */
+            target_id: string;
+            /** Revision Id */
+            revision_id: string;
         };
         /**
          * TrialAction
@@ -1620,6 +1976,398 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    community_api_v1_public_cases__case_id__community_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_round_api_v1_public_cases__case_id__jury_round_get: {
+        parameters: {
+            query: {
+                target_id: string;
+                revision_id: string;
+            };
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_round_api_v1_cases__case_id__community_jury_round_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Target"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_assessment_api_v1_public_cases__case_id__jury_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_objection_api_v1_public_cases__case_id__objections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommunityObjection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_evidence_api_v1_public_cases__case_id__evidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvidenceProposal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    owner_records_api_v1_cases__case_id__community_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_objection_api_v1_cases__case_id__community_objections__entry_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Review"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_proposal_api_v1_cases__case_id__community_evidence__entry_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_api_v1_public_cases__case_id__community__entry_id__report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_reports_api_v1_moderation_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportView"][];
+                };
+            };
+        };
+    };
+    moderate_api_v1_moderation_cases__case_id__entries__entry_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Moderate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_cases_api_v1_my_cases_get: {
         parameters: {
             query?: {

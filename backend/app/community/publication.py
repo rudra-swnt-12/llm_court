@@ -5,13 +5,14 @@ from time import time
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import func, select
 
-from app.accounts.auth import Database, Identity
+from app.accounts.auth import Database, Identity, Principal, read_principal
 from app.api.v1.endpoints.investigations import retained_events
 from app.community.models import Publication
+from app.community.records import displayed_entries, extend_graph
 from app.court.verdict import Gate
 from app.investigations.contracts import Mode, State
 from app.investigations.events import TrialEvent
@@ -249,8 +250,10 @@ def get_public(case_id: UUID, db: Database, response: Response) -> PublicCase:
 
 
 @router.get("/public-cases/{case_id}/graph")
-def get_public_graph(case_id: UUID, db: Database, response: Response) -> TrialGraphView:
-    return get_public(case_id, db, response).graph
+def get_public_graph(case_id: UUID, db: Database, response: Response,
+                     viewer: Annotated[Principal | None, Depends(read_principal)]) -> TrialGraphView:
+    snapshot = get_public(case_id, db, response)
+    return extend_graph(snapshot, displayed_entries(db, snapshot, viewer.id if viewer else None))
 
 
 @router.get("/public-cases/{case_id}/replay")

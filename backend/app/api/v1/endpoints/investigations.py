@@ -1,5 +1,5 @@
 import asyncio
-from time import monotonic
+from time import monotonic, time
 from typing import Annotated
 from uuid import UUID
 
@@ -9,8 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app.accounts.auth import Identity
-from app.accounts.models import LEGACY_OWNER
+from app.accounts.auth import COOKIE, Identity, session_digest
+from app.accounts.models import LEGACY_OWNER, AccountSession
 from app.db.session import SessionLocal, get_db
 from app.investigations.advisory import LegacyAdviceConflict
 from app.investigations.contracts import (
@@ -219,8 +219,12 @@ def retained_frames(db: Session, case_id: str, after: int) -> list[tuple[int, st
     ]
 
 
-def tail_snapshot(case_id: str, cursor: int, owner_id: str = LEGACY_OWNER) -> tuple[list[tuple[int, str]], bool]:
+def tail_snapshot(case_id: str, cursor: int, owner_id: str = LEGACY_OWNER, session_key: str | None = None) -> tuple[list[tuple[int, str]], bool]:
     with SessionLocal() as db:
+        if session_key is not None:
+            session = db.get(AccountSession, session_key)
+            if session is None or session.account_id != owner_id or session.expires_at <= int(time()):
+                return [], True
         case = db.get(Investigation, case_id)
         if case is None or case.owner_id != owner_id:
             return [], True
@@ -232,8 +236,9 @@ def tail_snapshot(case_id: str, cursor: int, owner_id: str = LEGACY_OWNER) -> tu
 async def follow_case(request: Request, case_id: str, after: int, owner_id: str):
     deadline = monotonic() + 20
     cursor = after
+    session_key = session_digest(cookie) if (cookie := request.cookies.get(COOKIE)) else None
     while monotonic() < deadline and not await request.is_disconnected():
-        frames, complete = await run_in_threadpool(tail_snapshot, case_id, cursor, owner_id)
+        frames, complete = await run_in_threadpool(tail_snapshot, case_id, cursor, owner_id, session_key)
         for cursor, frame in frames:
             yield frame
         if complete:

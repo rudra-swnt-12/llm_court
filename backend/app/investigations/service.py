@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from uuid_utils import uuid7
 
 from app.accounts.models import LEGACY_OWNER
+from app.community.models import CommunityEntry
 from app.court.lex import Precedent
 from app.court.reliability import ReliabilitySnapshot
 from app.investigations.advisory import (
@@ -157,7 +158,10 @@ def open_appeal(db: Session, case_id: str, data: AppealRequest, key: str, owner_
     else:
         filing = db.get(TrialFiling, data.target_id)
         if filing is None or filing.case_id != case_id or filing.payload["kind"] != "objection":
-            raise AppealConflict("The objection is not part of the prior trial.")
+            community = db.get(CommunityEntry, data.target_id)
+            if (community is None or community.case_id != case_id or community.kind != "objection"
+                    or community.state != "ACCEPTED" or community.hidden):
+                raise AppealConflict("An accepted objection from the prior trial is required.")
     return submit(
         db, InvestigationRequest.model_validate(payload), key, owner_id=owner_id, supersedes_id=previous.id, appeal_reason=data.reason,
         appeal_category=data.category, appeal_target=data.target_id,
