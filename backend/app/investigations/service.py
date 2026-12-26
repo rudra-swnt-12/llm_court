@@ -1,6 +1,5 @@
 import json
 from dataclasses import dataclass
-from difflib import unified_diff
 from hashlib import sha256
 from time import time
 
@@ -9,14 +8,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from uuid_utils import uuid7
 
-from app.court.deliberation import judge_candidates
-from app.court.disputes import case_arguments
-from app.court.lex import Precedent, context_for
-from app.court.policy import POLICY_VERSION, apply_policy
-from app.court.provenance import derive_provenance
+from app.court.lex import Precedent
 from app.court.reliability import ReliabilitySnapshot
-from app.court.verdict import Outcome, adjudicate
 from app.investigations.advisory import LegacyAdvice, matching_advice
+from app.investigations.agent_graph import GraphInputs, run_graph
 from app.investigations.calibration import record_labels
 from app.investigations.contracts import (
     AppealRequest,
@@ -24,26 +19,20 @@ from app.investigations.contracts import (
     Mode,
     State,
     TrialAction,
+    TrialProfile,
 )
 from app.investigations.ledger import (
-    CriterionVersion,
-    EvidenceRecord,
-    Revision,
     TrialEnvelope,
-    record_verification,
-    resolve_gates,
 )
 from app.investigations.models import (
     Investigation,
     InvestigationEvent,
     InvestigationTrial,
     TrialCheckpoint,
+    TrialFiling,
+    TrialObservation,
 )
 from app.investigations.trials import persisted_envelope, store_ledger
-from app.verification.boundary import propose_boundary_repair, verify_boundary
-from app.verification.isolation import DisabledIsolation, ExecutionRequest
-from app.verification.predicate import verify_predicate
-from app.verification.symbolic import prove_boundary
 
 LEASE_SECONDS = 30
 MAX_CLAIM_ATTEMPTS = 3
@@ -78,6 +67,8 @@ def submit(
     *,
     supersedes_id: str | None = None,
     appeal_reason: str | None = None,
+    appeal_category: str = "corrected_criterion",
+    appeal_target: str | None = None,
 ) -> Investigation:
     payload = request.model_dump(mode="json")
     if request.legacy_case_id is not None:
@@ -86,12 +77,20 @@ def submit(
         )
     else:
         payload.pop("legacy_case_id")
+    if not request.additional_criteria:
+        payload.pop("additional_criteria")
+    if request.trial_profile is TrialProfile.SUMMARY:
+        payload.pop("trial_profile")
+    if request.advisory_call_cap is None:
+        payload.pop("advisory_call_cap")
     if not request.offline_deliberation:
         payload.pop("offline_deliberation")
     if request.verifier_profile == "comparison":
         payload.pop("verifier_profile")
     if supersedes_id is not None:
         payload["appeal"] = {"supersedes_id": supersedes_id, "reason": appeal_reason}
+        if appeal_category != "corrected_criterion":
+            payload["appeal"].update({"category": appeal_category, "target_id": appeal_target})
     digest = sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
     case = Investigation(
         id=str(uuid7()), supersedes_id=supersedes_id, idempotency_key=key, request_hash=digest, request=payload,
@@ -126,17 +125,34 @@ def open_appeal(db: Session, case_id: str, data: AppealRequest, key: str) -> Inv
         return None
     if previous.state != State.COMPLETED or previous.supersedes_id is not None:
         raise AppealConflict("Request a single appeal from the completed original case.")
-    if previous.request["mode"] not in (Mode.AUDIT, Mode.COMPARE):
-        raise AppealConflict("Corrected-criterion appeals are available for completed Audit and Compare cases.")
     payload = previous.request.copy()
     payload.pop("legacy_advice", None)
-    criterion = payload["criterion"].copy()
-    if criterion["inclusive_upper"] == data.inclusive_upper:
-        raise AppealConflict("The corrected upper limit must change the confirmed criterion.")
-    criterion["inclusive_upper"] = data.inclusive_upper
-    payload["criterion"] = criterion
+    if data.category == "corrected_criterion":
+        if previous.request["mode"] not in (Mode.AUDIT, Mode.COMPARE):
+            raise AppealConflict("Corrected-criterion appeals are available for completed Audit and Compare cases.")
+        criteria = [payload["criterion"], *payload.get("additional_criteria", [])]
+        position = data.criterion_number - 1
+        if position >= len(criteria):
+            raise AppealConflict("The appealed criterion does not exist in the prior trial.")
+        criterion = criteria[position].copy()
+        if criterion["inclusive_upper"] == data.inclusive_upper:
+            raise AppealConflict("The corrected upper limit must change the confirmed criterion.")
+        criterion["inclusive_upper"] = data.inclusive_upper
+        criteria[position] = criterion
+        payload["criterion"] = criteria[0]
+        if len(criteria) > 1:
+            payload["additional_criteria"] = criteria[1:]
+    elif data.category == "evidence_review":
+        trial = db.get(InvestigationTrial, case_id)
+        if trial is None or db.get(TrialObservation, (trial.id, data.target_id)) is None:
+            raise AppealConflict("The evidence is not part of the prior trial.")
+    else:
+        filing = db.get(TrialFiling, data.target_id)
+        if filing is None or filing.case_id != case_id or filing.payload["kind"] != "objection":
+            raise AppealConflict("The objection is not part of the prior trial.")
     return submit(
         db, InvestigationRequest.model_validate(payload), key, supersedes_id=previous.id, appeal_reason=data.reason,
+        appeal_category=data.category, appeal_target=data.target_id,
     )
 
 
@@ -286,145 +302,8 @@ def verify_request(
     counterfactuals: bool = True,
     assessment_purpose: str = "development",
 ) -> dict:
-    sources = list(request.candidates)
-    criterion = request.criterion
-    scope = trial or TrialEnvelope(
-        id="offline", case_id="offline", mode=request.mode,
-        criterion=CriterionVersion.confirmed(request.criterion, 1, request.policy_version, request.verifier_profile),
-    )
-    if (
-        scope.criterion.value != request.criterion or scope.criterion.policy_version != request.policy_version
-        or scope.criterion.verifier_profile != request.verifier_profile
-    ):
-        raise ValueError("Verification requires the exact confirmed criterion.")
-    knowledge = context_for(
-        scope.id, criterion.function, criterion.first_input, criterion.last_input, criterion.inclusive_upper,
-        policy_only=request.mode is Mode.POLICY_REVIEW, precedents=precedents,
-    )
-    if request.mode is Mode.GENERATE:
-        sources.append(f"def {criterion.function}(value):\n    return value <= {criterion.inclusive_upper}\n")
-    reports = [
-        verify_predicate(source, f"REV-{index:03d}", criterion) if request.verifier_profile == "predicate" else
-        verify_boundary(source, f"REV-{index:03d}", criterion, policy_review=request.mode is Mode.POLICY_REVIEW)
-        for index, source in enumerate(sources, start=1)
-    ]
-    result: dict = {}
-    if request.mode is Mode.REPAIR:
-        repaired = propose_boundary_repair(sources[0], criterion, reports[0])
-        if repaired is not None:
-            diff = unified_diff(
-                sources[0].splitlines(keepends=True), repaired.splitlines(keepends=True),
-                fromfile="original.py", tofile="repaired.py",
-            )
-            result["patch"] = "".join(
-                line if line.endswith("\n") else f"{line}\n\\ No newline at end of file\n"
-                for line in diff
-            )
-            sources.append(repaired)
-            reports.append(verify_boundary(repaired, "REV-002", criterion))
-        else:
-            result["repair_note"] = "The verified case did not support an automatic boundary repair."
-    if request.mode is Mode.POLICY_REVIEW:
-        result["policy_version"] = request.policy_version
-    revisions: list[Revision] = []
-    records: list[EvidenceRecord] = []
-    candidates = []
-    for index, (report, source) in enumerate(zip(reports, sources, strict=True)):
-        revision = Revision(
-            id=report.revision_id, content_hash=report.content_hash, source=source,
-            source_path=request.source_path if index == 0 or request.mode is Mode.REPAIR else None,
-            parent_id=revisions[0].id if index and request.mode is Mode.REPAIR else None,
-        )
-        evidence = record_verification(scope, revision, report)
-        gates = resolve_gates(scope, revision, report.gates, evidence)
-        reports[index] = report.model_copy(update={"gates": gates})
-        revisions.append(revision)
-        records.extend(evidence)
-
-    deliberation = (
-        judge_candidates(
-            scope.id, criterion, tuple(revisions), profiles,
-            purpose=assessment_purpose, counterfactuals=counterfactuals,
-        )
-        if request.offline_deliberation else None
-    )
-    if deliberation is not None:
-        result["deliberation"] = deliberation.model_dump(mode="json")
-    for index, (revision, report) in enumerate(zip(revisions, reports, strict=True)):
-        symbolic = prove_boundary(revision.source, criterion) if request.mode is not Mode.POLICY_REVIEW else None
-        isolation = DisabledIsolation().verify(ExecutionRequest(
-            run_id=f"{scope.id}:{revision.id}:runtime", trial_id=scope.id, revision_id=revision.id,
-            content_hash=revision.content_hash, criterion_digest=scope.criterion.digest,
-        ))
-        assessments = tuple(
-            item for item in deliberation.judgements if item.revision_id == revision.id
-        ) if deliberation else ()
-        arguments = case_arguments(revision.id, report.gates, assessments)
-        proof = apply_policy(
-            knowledge, report.gates, advisory_dissent=bool(arguments["objections"]),
-            assessment_sensitive=any(item.sensitivity or item.noise_flip for item in assessments),
-        )
-        policy_resolved = any(step.tag == "+D" and step.literal == "policy_applied" for step in proof)
-        report = report.model_copy(update={
-            "outcome": adjudicate(report.gates, unresolved_dispute=not policy_resolved),
-        })
-        reports[index] = report
-        candidates.append({
-            **report.model_dump(mode="json"), "source": revision.source, "source_path": revision.source_path,
-            "provenance": derive_provenance(report),
-            "argumentation": arguments,
-            "symbolic": symbolic.model_dump(mode="json") if symbolic else None,
-            "isolation": isolation.model_dump(mode="json"),
-            "policy_reasoning": {
-                "version": POLICY_VERSION, "steps": [step.model_dump(mode="json") for step in proof],
-            },
-        })
-    result["candidates"] = candidates
-    if legacy_advice is not None:
-        if not revisions or revisions[0].content_hash != legacy_advice.source_hash:
-            raise ValueError("Legacy advice references a different source revision.")
-        result["legacy_advice"] = legacy_advice.model_dump(mode="json")
-    result["knowledge"] = knowledge.model_dump(mode="json")
-    if trial is not None:
-        result["route"] = {
-            "profile": "offline-deliberation" if deliberation else "deterministic",
-            "edges": [
-                {"source": "lex", "target": "criteria", "kind": "scope"},
-                {"source": "criteria", "target": "forensic", "kind": "confirmed_criterion"},
-                {"source": "forensic", "target": "judge", "kind": "verified_observations"},
-                *([{"source": "jury", "target": "judge", "kind": "locked_advice"}] if deliberation else []),
-            ],
-            "activity": [
-                {"id": "lex", "actor": "Lex", "state": "completed", "summary": "Inferred policy applicability."},
-                *([{"id": "legacy-advice", "actor": "Legacy advisory graph", "state": "retained",
-                    "summary": "Attached an earlier advisory draft to the identical candidate source."}]
-                  if legacy_advice else []),
-                {"id": "criteria", "actor": "Criterion binding", "state": "completed",
-                 "summary": "Bound the verification check to the confirmed criterion and revision."},
-                {"id": "forensic", "actor": "Forensic Expert", "state": "completed",
-                 "summary": "Bounded verification produced scoped observations."},
-                {"id": "jury", "actor": "Jury", "state": "completed" if deliberation else "skipped",
-                 "summary": "Locked synthetic assessments." if deliberation else "Offline deliberation disabled."},
-                {"id": "judge", "actor": "Deterministic adjudicator", "state": "completed",
-                 "summary": "Applied policy and resolved evidence gates."},
-            ],
-        }
-        result["ledger"] = {
-            "revisions": [revision.model_dump(mode="json") for revision in revisions],
-            "evidence": [item.model_dump(mode="json") for item in records],
-        }
-    if request.mode is Mode.COMPARE:
-        passed = [report.revision_id for report in reports if report.outcome is Outcome.ACQUITTED]
-        failed = sum(report.outcome is Outcome.REVISION_REQUIRED for report in reports)
-        preference = None
-        if len(passed) == 1 and failed == len(reports) - 1:
-            preference = passed[0]
-            summary = "One candidate passed the declared checks and all others failed a mandatory check."
-        elif len(passed) == len(reports):
-            summary = "All candidates passed the declared checks. The evidence supports no preference."
-        elif failed == len(reports):
-            summary = "Every candidate failed a mandatory check."
-        else:
-            summary = "The available evidence supports no preference."
-        result["comparison"] = {"preferred_revision": preference, "summary": summary}
-    return result
+    """Run the same graph used by the worker, without a persistence callback."""
+    return run_graph(GraphInputs(
+        request=request, trial=trial, precedents=precedents, profiles=profiles, legacy_advice=legacy_advice,
+        counterfactuals=counterfactuals, assessment_purpose=assessment_purpose,
+    ))

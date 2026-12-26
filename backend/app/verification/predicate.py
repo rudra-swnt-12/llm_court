@@ -46,10 +46,15 @@ def integer(expression: ast.AST, parameter: str) -> Integer:
 
 def predicate(expression: ast.AST, parameter: str) -> Predicate:
     match expression:
-        case ast.Compare(left=left_node, ops=[operation], comparators=[right_node]) if type(operation) in COMPARISONS:
-            left, right = integer(left_node, parameter), integer(right_node, parameter)
-            compare = COMPARISONS[type(operation)]
-            return lambda value: compare(left(value), right(value))
+        case ast.Compare(left=left, ops=operations, comparators=rest) if all(type(op) in COMPARISONS for op in operations):
+            operands = tuple(integer(item, parameter) for item in (left, *rest))
+            pairs = tuple(zip(operands[:-1], (COMPARISONS[type(op)] for op in operations), operands[1:], strict=True))
+            return lambda value: all(compare(a(value), b(value)) for a, compare, b in pairs)
+        case ast.IfExp(test=condition, body=when_true, orelse=when_false):
+            test, yes, no = predicate(condition, parameter), predicate(when_true, parameter), predicate(when_false, parameter)
+            return lambda value: yes(value) if test(value) else no(value)
+        case ast.Constant(value=bool() as literal):
+            return lambda _value: literal
         case ast.UnaryOp(op=ast.Not(), operand=operand):
             evaluate = predicate(operand, parameter)
             return lambda value: not evaluate(value)
@@ -62,6 +67,21 @@ def predicate(expression: ast.AST, parameter: str) -> Predicate:
             raise UnsupportedPredicate
 
 
+def return_statements(body: list[ast.stmt], parameter: str) -> Predicate:
+    match body:
+        case [ast.Return(value=expression)] if expression is not None:
+            return predicate(expression, parameter)
+        case [ast.If(test=condition, body=when_true, orelse=otherwise), *remaining]:
+            if otherwise and remaining:
+                raise UnsupportedPredicate
+            test = predicate(condition, parameter)
+            yes = return_statements(when_true, parameter)
+            no = return_statements(otherwise or remaining, parameter)
+            return lambda value: yes(value) if test(value) else no(value)
+        case _:
+            raise UnsupportedPredicate
+
+
 def interpret(source: str, function: str) -> Predicate:
     tree = ast.parse(source)
     if sum(1 for _ in ast.walk(tree)) > 96:
@@ -70,8 +90,13 @@ def interpret(source: str, function: str) -> Predicate:
         case [ast.FunctionDef(name=name, decorator_list=[], returns=None, type_params=[],
                               args=ast.arguments(posonlyargs=[], args=[ast.arg(arg=arg, annotation=None)],
                                                  vararg=None, kwonlyargs=[], kwarg=None, defaults=[]),
-                              body=[ast.Return(value=expression)])] if name == function and expression is not None:
-            return predicate(expression, arg)
+                              body=body)] if name == function:
+            if (
+                body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant)
+                and isinstance(body[0].value.value, str)
+            ):
+                body = body[1:]
+            return return_statements(body, arg)
         case _:
             raise UnsupportedPredicate
 

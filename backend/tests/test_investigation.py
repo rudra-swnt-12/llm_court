@@ -254,3 +254,49 @@ def test_legacy_advice_is_bound_to_the_same_source_and_never_sets_verdict(databa
     assert outcome["legacy_advice"]["authority"] == "ADVISORY_ONLY"
     with pytest.raises(LegacyAdviceConflict):
         submit(database, trial_request.model_copy(update={"candidates": (REVISIONS[1][1],)}), "legacy-mismatch")
+
+
+def test_filings_and_precedent_invalidation_do_not_rewrite_a_sealed_verdict(database):
+    from app.investigations.contracts import AppealRequest
+    from app.investigations.filings import (
+        FilingRequest,
+        InvalidationRequest,
+        file_statement,
+        invalidate_precedent,
+    )
+    from app.investigations.service import open_appeal
+    from app.investigations.trials import eligible_precedents
+
+    request = audit_request()
+    case = submit(database, request, "filings-case")
+    confirm(database, case.id)
+    claim = acquire(database, 10)
+    assert claim is not None
+    sealed = verify_request(request, claim.trial)
+    assert complete(database, claim, 11, sealed)
+    objection_request = FilingRequest(
+        kind="objection", target_kind="evidence", target_id="REV-001:boundary", statement="Review the test scope.",
+    )
+    objection = file_statement(database, case.id, objection_request, "obj")
+    assert objection is not None
+    assert file_statement(database, case.id, objection_request, "obj") == objection
+    response = file_statement(database, case.id, FilingRequest(
+        kind="counterargument", target_kind="filing", target_id=objection.id, statement="The confirmed interval applies.",
+    ), "reply")
+    assert response is not None and response.authority == "OWNER_STATEMENT"
+
+    challenger = submit(database, request, "filings-second")
+    confirm(database, challenger.id)
+    next_claim = acquire(database, 12)
+    assert next_claim is not None
+    assert [item.case_id for item in eligible_precedents(database, next_claim.trial)] == [case.id]
+    excluded = invalidate_precedent(database, case.id, InvalidationRequest(
+        evidence_id="REV-001:boundary", reason="Reserve this record for separate evaluation.",
+    ))
+    assert excluded is not None and eligible_precedents(database, next_claim.trial) == ()
+    reviewed = open_appeal(database, case.id, AppealRequest(
+        category="objection_review", target_id=objection.id, reason="Request a separate review.",
+    ), "review")
+    assert reviewed is not None and reviewed.supersedes_id == case.id
+    assert reviewed.request["criterion"] == case.request["criterion"]
+    assert case.result["candidates"][0]["outcome"] == "GUILTY_REVISION_REQUIRED"

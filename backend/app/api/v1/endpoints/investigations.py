@@ -1,5 +1,4 @@
 import asyncio
-import json
 from time import monotonic
 from typing import Annotated
 from uuid import UUID
@@ -18,7 +17,19 @@ from app.investigations.contracts import (
     InvestigationRequest,
     TrialControl,
 )
+from app.investigations.events import TrialEvent
 from app.investigations.export import RedactedReport, create_report
+from app.investigations.filings import (
+    FilingConflict,
+    FilingRequest,
+    Invalidation,
+    InvalidationRequest,
+    OwnerFiling,
+    file_statement,
+    invalidate_precedent,
+    list_filings,
+)
+from app.investigations.graph_view import TrialGraphView, project_graph
 from app.investigations.intelligence import InvestigationIntelligence
 from app.investigations.ledger import TrialLedger
 from app.investigations.models import Investigation, InvestigationEvent
@@ -95,6 +106,35 @@ def apply_control(case_id: UUID, request: TrialControl, db: Database):
     return serialize(case)
 
 
+@router.get("/{case_id}/filings")
+def get_filings(case_id: UUID, db: Database) -> tuple[OwnerFiling, ...]:
+    if db.get(Investigation, str(case_id)) is None:
+        raise HTTPException(404, "Investigation not found.")
+    return list_filings(db, str(case_id))
+
+
+@router.post("/{case_id}/filings", status_code=201)
+def submit_filing(case_id: UUID, request: FilingRequest, db: Database, idempotency_key: IdempotencyKey) -> OwnerFiling:
+    try:
+        filing = file_statement(db, str(case_id), request, idempotency_key)
+    except FilingConflict as error:
+        raise HTTPException(409, str(error)) from None
+    if filing is None:
+        raise HTTPException(404, "Sealed investigation not found.")
+    return filing
+
+
+@router.post("/{case_id}/precedent/invalidate", status_code=201)
+def exclude_precedent(case_id: UUID, request: InvalidationRequest, db: Database) -> Invalidation:
+    try:
+        exclusion = invalidate_precedent(db, str(case_id), request)
+    except FilingConflict as error:
+        raise HTTPException(409, str(error)) from None
+    if exclusion is None:
+        raise HTTPException(404, "Sealed investigation not found.")
+    return exclusion
+
+
 @router.get("/{case_id}")
 def get_case(case_id: UUID, db: Database):
     case = db.get(Investigation, str(case_id))
@@ -119,7 +159,10 @@ def export_report(case_id: UUID, db: Database, response: Response) -> RedactedRe
     ledger = read_ledger(db, case)
     response.headers["Cache-Control"] = "no-store"
     response.headers["Content-Disposition"] = f'attachment; filename="llm-court-{case_id}.json"'
-    return create_report(case, ledger.trial.criterion if ledger else None, ledger.evidence if ledger else ())
+    return create_report(
+        case, ledger.trial.criterion if ledger else None, ledger.evidence if ledger else (),
+        ledger.trial.additional_criteria if ledger else (),
+    )
 
 
 @router.get("/{case_id}/intelligence", response_model=InvestigationIntelligence)
@@ -133,21 +176,39 @@ def get_intelligence(case_id: UUID, db: Database):
     return {**case.result, "ledger": ledger, "supersedes_id": case.supersedes_id}
 
 
-def retained_frames(db: Session, case_id: str, after: int) -> list[tuple[int, str]]:
+@router.get("/{case_id}/graph")
+def get_graph(case_id: UUID, db: Database) -> TrialGraphView:
+    value = InvestigationIntelligence.model_validate(get_intelligence(case_id, db))
+    return project_graph(value, list_filings(db, str(case_id)))
+
+
+def retained_events(db: Session, case_id: str, after: int) -> tuple[TrialEvent, ...]:
     events = db.scalars(
         select(InvestigationEvent)
         .where(InvestigationEvent.case_id == case_id, InvestigationEvent.sequence > after)
         .order_by(InvestigationEvent.sequence).limit(128)
     )
-    frames = []
-    for event in events:
-        payload = json.dumps({
-            "event_id": f"{case_id}:{event.sequence}", "case_id": case_id,
-            "sequence": event.sequence, "type": event.kind, "summary": event.summary,
-            "timestamp": event.timestamp, "schema_version": 1, "synthetic": False,
-        })
-        frames.append((event.sequence, f"id: {event.sequence}\nevent: {event.kind}\ndata: {payload}\n\n"))
-    return frames
+    return tuple(TrialEvent(
+        event_id=f"{case_id}:{event.sequence}", case_id=case_id, sequence=event.sequence,
+        type=event.kind, summary=event.summary, timestamp=event.timestamp, synthetic=False,
+    ) for event in events)
+
+
+@router.get("/{case_id}/timeline")
+def get_timeline(case_id: UUID, db: Database, after: int = 0) -> tuple[TrialEvent, ...]:
+    case = db.get(Investigation, str(case_id))
+    if case is None:
+        raise HTTPException(404, "Investigation not found.")
+    if not 0 <= after <= case.sequence:
+        raise HTTPException(409, "Event cursor is outside this investigation.")
+    return retained_events(db, str(case_id), after)
+
+
+def retained_frames(db: Session, case_id: str, after: int) -> list[tuple[int, str]]:
+    return [
+        (item.sequence, f"id: {item.sequence}\nevent: {item.type}\ndata: {item.model_dump_json(exclude_none=True)}\n\n")
+        for item in retained_events(db, case_id, after)
+    ]
 
 
 def tail_snapshot(case_id: str, cursor: int) -> tuple[list[tuple[int, str]], bool]:

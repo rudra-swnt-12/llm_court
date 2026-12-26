@@ -1,0 +1,50 @@
+import { useEffect, useState } from 'react'
+import type { components } from './api-schema'
+
+type TrialEvent = components['schemas']['TrialEvent']
+
+export function projectTimeline<T extends TrialEvent>(events: readonly T[]): T[] {
+  const distinct = new Map(events.map(event => [event.event_id, event]))
+  return Array.from(distinct.values()).sort((a, b) => a.sequence - b.sequence)
+}
+
+export function TrialTimeline({ caseId, state }: { caseId: string; state: string }) {
+  const [events, setEvents] = useState<TrialEvent[]>([])
+  const [visible, setVisible] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!visible) return
+    const controller = new AbortController()
+    let cursor = 0
+    let timer: number | undefined
+    setEvents([])
+    setError('')
+    async function refresh() {
+      try {
+        const response = await fetch(`/api/v1/cases/${caseId}/timeline?after=${cursor}`, { signal: controller.signal })
+        if (!response.ok) throw new Error('Timeline was unavailable.')
+        const incoming = await response.json() as TrialEvent[]
+        if (controller.signal.aborted) return
+        cursor = incoming.at(-1)?.sequence ?? cursor
+        setEvents(previous => projectTimeline([...previous, ...incoming]))
+        if (state === 'queued' || state === 'running' || incoming.length === 128) {
+          timer = window.setTimeout(refresh, incoming.length === 128 ? 0 : 900)
+        }
+      } catch (problem) {
+        if (!controller.signal.aborted) setError(problem instanceof Error ? problem.message : 'Timeline was unavailable.')
+      }
+    }
+    void refresh()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [caseId, visible, state])
+  return (
+    <details onToggle={event => setVisible(event.currentTarget.open)}>
+      <summary>Retained trial timeline</summary>
+      {error && <p role="alert">{error}</p>}
+      <ol>{events.map(event => <li key={event.event_id}>{event.summary}</li>)}</ol>
+    </details>
+  )
+}

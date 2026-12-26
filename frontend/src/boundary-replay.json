@@ -276,75 +276,91 @@
   "events": [
     {
       "event_id": "DEMO-001:1",
+      "case_id": "DEMO-001",
       "sequence": 1,
       "type": "case.opened",
       "summary": "Requirement entered",
-      "detail": "Eligibility includes age 18.",
+      "synthetic": true,
+      "schema_version": 1,
       "revision_id": "REV-001",
-      "synthetic": true
+      "detail": "Eligibility includes age 18."
     },
     {
       "event_id": "DEMO-001:2",
+      "case_id": "DEMO-001",
       "sequence": 2,
       "type": "candidate.recorded",
       "summary": "Defense submitted a candidate",
-      "detail": "The comparison uses a strict upper bound.",
+      "synthetic": true,
+      "schema_version": 1,
       "revision_id": "REV-001",
-      "synthetic": true
+      "detail": "The comparison uses a strict upper bound."
     },
     {
       "event_id": "DEMO-001:3",
+      "case_id": "DEMO-001",
       "sequence": 3,
       "type": "deliberation.recorded",
       "summary": "Simulated jury assessments recorded",
-      "detail": "All three simulated jurors supported the first draft.",
+      "synthetic": true,
+      "schema_version": 1,
       "revision_id": "REV-001",
-      "synthetic": true
+      "detail": "All three simulated jurors supported the first draft."
     },
     {
       "event_id": "DEMO-001:4",
+      "case_id": "DEMO-001",
       "sequence": 4,
       "type": "evidence.recorded",
       "summary": "Boundary mismatch confirmed",
-      "detail": "The verifier checked each declared input from 16 through 20.",
+      "synthetic": true,
+      "schema_version": 1,
       "revision_id": "REV-001",
-      "synthetic": true
+      "detail": "The verifier checked each declared input from 16 through 20."
     },
     {
       "event_id": "DEMO-001:5",
+      "case_id": "DEMO-001",
       "sequence": 5,
       "type": "verdict.recorded",
       "summary": "Revision required",
-      "detail": "The mandatory boundary criterion failed.",
+      "synthetic": true,
+      "schema_version": 1,
       "revision_id": "REV-001",
-      "synthetic": true
+      "detail": "The mandatory boundary criterion failed."
     },
     {
       "event_id": "DEMO-001:6",
+      "case_id": "DEMO-001",
       "sequence": 6,
       "type": "candidate.revised",
       "summary": "Corrected candidate recorded",
-      "detail": "The revision uses an inclusive upper bound.",
+      "synthetic": true,
+      "schema_version": 1,
       "revision_id": "REV-002",
-      "synthetic": true
+      "detail": "The revision uses an inclusive upper bound."
     },
     {
       "event_id": "DEMO-001:7",
+      "case_id": "DEMO-001",
       "sequence": 7,
       "type": "evidence.recorded",
       "summary": "Required checks passed for the revision",
-      "detail": "Fresh evidence covers the same declared inputs.",
+      "synthetic": true,
+      "schema_version": 1,
       "revision_id": "REV-002",
-      "synthetic": true
+      "detail": "Fresh evidence covers the same declared inputs."
     },
     {
       "event_id": "DEMO-001:8",
+      "case_id": "DEMO-001",
       "sequence": 8,
       "type": "verdict.recorded",
       "summary": "Revised candidate acquitted within scope",
-      "detail": "The new revision passed both recorded gates.",
+      "synthetic": true,
+      "schema_version": 1,
       "revision_id": "REV-002",
-      "synthetic": true
+      "detail": "The new revision passed both recorded gates."
     }
   ]
 }

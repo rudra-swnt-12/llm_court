@@ -14,7 +14,7 @@ from rdflib.query import ResultRow
 COURT = Namespace("urn:llm-court:ontology:v1:")
 ONTOLOGY_VERSION = "court-ontology/v1"
 MAX_PRECEDENT_CANDIDATES = 64
-MAX_GRAPH_TRIPLES = 512
+MAX_GRAPH_TRIPLES = 640
 ONTOLOGY_ROOT = Path(__file__).with_name("ontology")
 
 POLICIES = """
@@ -67,7 +67,7 @@ class LexContext(BaseModel):
     precedents: tuple[RetrievalHit, ...]
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def ontology_file(filename: str) -> str:
     return (ONTOLOGY_ROOT / filename).read_text(encoding="utf-8")
 
@@ -118,13 +118,17 @@ def retrieve(
 
 def context_for(
     trial_id: str, function: str, first: int, last: int, limit: int,
-    *, policy_only: bool, precedents: tuple[Precedent, ...] = (),
+    *, policy_only: bool, precedents: tuple[Precedent, ...] = (), additional_criteria: tuple[str, ...] = (),
 ) -> LexContext:
     node = URIRef(f"urn:llm-court:trial:{trial_id}")
     scope = COURT.CodeShapeReview if policy_only else COURT.FunctionalBoundary
     graph = Graph().parse(data=ontology_file("court-v1.ttl"), format="turtle")
-    graph.add((node, RDF.type, COURT.BoundaryInvestigation))
+    graph.parse(data=ontology_file("readiness.ttl"), format="turtle")
+    graph.add((node, RDF.type, COURT.ConjunctiveCriteriaReview if additional_criteria else COURT.BoundaryInvestigation))
     graph.add((node, COURT.hasScope, scope))
+    extra = tuple(URIRef(f"urn:llm-court:criterion:{digest}") for digest in additional_criteria)
+    for criterion in extra:
+        graph.add((node, COURT.hasAdditionalCriterion, criterion))
     shapes = Graph().parse(data=ontology_file("shapes-v1.ttl"), format="turtle")
     valid, _, _ = validate(graph, shacl_graph=shapes, advanced=False)
     if not valid:
@@ -138,6 +142,8 @@ def context_for(
         (node, RDF.type, COURT.BoundaryInvestigation),
         (node, RDF.type, COURT.Investigation),
         (node, COURT.hasScope, scope),
+        *((node, COURT.hasCriterion, criterion) for criterion in extra),
+        *((criterion, RDF.type, COURT.ConfirmedCriterion) for criterion in extra),
         *((scope, COURT.governedBy, URIRef(policy)) for policy in policies),
         *((node, COURT.appliesPolicy, URIRef(policy)) for policy in policies),
     )

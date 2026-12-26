@@ -7,6 +7,7 @@ from app.court.deliberation import Deliberation
 from app.court.disputes import Link
 from app.court.lex import LexContext
 from app.investigations.advisory import LegacyAdvice
+from app.investigations.agent_graph import JuryRoute
 from app.investigations.ledger import TrialLedger
 from app.verification.isolation import ExecutionReceipt
 from app.verification.symbolic import BoundaryCertificate
@@ -28,6 +29,7 @@ class ExecutionEdge(BaseModel):
 class Route(BaseModel):
     profile: str
     activity: tuple[Activity, ...]
+    judicial_policy: JuryRoute | None = None
     edges: tuple[ExecutionEdge, ...] = ()
 
 

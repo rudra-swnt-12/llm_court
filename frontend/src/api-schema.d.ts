@@ -110,6 +110,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cases/{case_id}/filings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Filings */
+        get: operations["get_filings_api_v1_cases__case_id__filings_get"];
+        put?: never;
+        /** Submit Filing */
+        post: operations["submit_filing_api_v1_cases__case_id__filings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/precedent/invalidate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exclude Precedent */
+        post: operations["exclude_precedent_api_v1_cases__case_id__precedent_invalidate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cases/{case_id}": {
         parameters: {
             query?: never;
@@ -170,6 +205,40 @@ export interface paths {
         };
         /** Get Intelligence */
         get: operations["get_intelligence_api_v1_cases__case_id__intelligence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Graph */
+        get: operations["get_graph_api_v1_cases__case_id__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Timeline */
+        get: operations["get_timeline_api_v1_cases__case_id__timeline_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -297,8 +366,21 @@ export interface components {
         };
         /** AppealRequest */
         AppealRequest: {
+            /**
+             * Category
+             * @default corrected_criterion
+             * @enum {string}
+             */
+            category: "corrected_criterion" | "evidence_review" | "objection_review";
             /** Inclusive Upper */
-            inclusive_upper: number;
+            inclusive_upper?: number | null;
+            /**
+             * Criterion Number
+             * @default 1
+             */
+            criterion_number: number;
+            /** Target Id */
+            target_id?: string | null;
             /** Reason */
             reason: string;
         };
@@ -336,6 +418,20 @@ export interface components {
             abstentions: number;
             /** Synthetic Calls */
             synthetic_calls: number;
+            /** Advisory Correct */
+            advisory_correct: number;
+            /** Advisory Scored */
+            advisory_scored: number;
+            /** Counterfactual Pairs */
+            counterfactual_pairs: number;
+            /** Counterfactual Flips */
+            counterfactual_flips: number;
+            /** Unchanged Flips */
+            unchanged_flips: number;
+            /** Retrieved Precedents */
+            retrieved_precedents: number;
+            /** Elapsed Ms */
+            elapsed_ms: number;
         };
         /** BoundaryCertificate */
         BoundaryCertificate: {
@@ -434,6 +530,23 @@ export interface components {
             /** Mitigation */
             mitigation: string;
         };
+        /** Entity */
+        Entity: {
+            /** Id */
+            id: string;
+            kind: components["schemas"]["EntityKind"];
+            /** Label */
+            label: string;
+            /** State */
+            state?: string | null;
+            /** Revision Id */
+            revision_id?: string | null;
+        };
+        /**
+         * EntityKind
+         * @enum {string}
+         */
+        EntityKind: "agent" | "criterion" | "knowledge" | "precedent" | "revision" | "evidence" | "claim" | "argument" | "policy" | "derivation" | "filing" | "verdict";
         /** EvidenceRecord */
         EvidenceRecord: {
             /** Id */
@@ -506,6 +619,23 @@ export interface components {
          * @enum {string}
          */
         ExecutionState: "NOT_RUN" | "COMPLETED" | "FAILED";
+        /** FilingRequest */
+        FilingRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "objection" | "counterargument";
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "revision" | "evidence" | "argument" | "filing";
+            /** Target Id */
+            target_id: string;
+            /** Statement */
+            statement: string;
+        };
         /** Gate */
         Gate: {
             /** Id */
@@ -534,6 +664,22 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** Invalidation */
+        Invalidation: {
+            /** Evidence Id */
+            evidence_id: string;
+            /** Reason */
+            reason: string;
+            /** Trial Id */
+            trial_id: string;
+        };
+        /** InvalidationRequest */
+        InvalidationRequest: {
+            /** Evidence Id */
+            evidence_id: string;
+            /** Reason */
+            reason: string;
+        };
         /** InvestigationIntelligence */
         InvestigationIntelligence: {
             ledger: components["schemas"]["TrialLedger"];
@@ -551,6 +697,11 @@ export interface components {
             mode: components["schemas"]["Mode"];
             criterion: components["schemas"]["BoundaryCriterion"];
             /**
+             * Additional Criteria
+             * @default []
+             */
+            additional_criteria: components["schemas"]["BoundaryCriterion"][];
+            /**
              * Candidates
              * @default []
              */
@@ -566,6 +717,10 @@ export interface components {
              * @default false
              */
             offline_deliberation: boolean;
+            /** @default summary */
+            trial_profile: components["schemas"]["TrialProfile"];
+            /** Advisory Call Cap */
+            advisory_call_cap?: number | null;
             /**
              * Verifier Profile
              * @default comparison
@@ -586,6 +741,19 @@ export interface components {
             sensitivity: boolean;
             /** Noise Flip */
             noise_flip: boolean;
+        };
+        /** JuryRoute */
+        JuryRoute: {
+            /** Selected */
+            selected: boolean;
+            /** Reason */
+            reason: string;
+            /** Call Cap */
+            call_cap: number;
+            /** Required Calls */
+            required_calls: number;
+            /** Factors */
+            factors: string[];
         };
         /** KnowledgeEdge */
         KnowledgeEdge: {
@@ -709,6 +877,31 @@ export interface components {
          * @enum {string}
          */
         OracleTier: "O2" | "O3" | "O4";
+        /** OwnerFiling */
+        OwnerFiling: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "objection" | "counterargument";
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "revision" | "evidence" | "argument" | "filing";
+            /** Target Id */
+            target_id: string;
+            /** Statement */
+            statement: string;
+            /** Id */
+            id: string;
+            /**
+             * Authority
+             * @default OWNER_STATEMENT
+             * @constant
+             */
+            authority: "OWNER_STATEMENT";
+        };
         /** PolicyProof */
         PolicyProof: {
             /** Version */
@@ -727,12 +920,26 @@ export interface components {
             scope: components["schemas"]["BoundaryCriterion"];
             /** Criterion Version */
             criterion_version: number | null;
+            /**
+             * Additional Criteria
+             * @default []
+             */
+            additional_criteria: components["schemas"]["CriterionVersion"][];
             /** Revisions */
             revisions: components["schemas"]["RevisionSummary"][];
             /** Evidence */
             evidence: components["schemas"]["EvidenceRecord"][];
             /** Synthetic Deliberation */
             synthetic_deliberation: boolean;
+        };
+        /** Relation */
+        Relation: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /** Relationship */
+            relationship: string;
         };
         /**
          * Relationship
@@ -818,6 +1025,7 @@ export interface components {
             profile: string;
             /** Activity */
             activity: components["schemas"]["Activity"][];
+            judicial_policy?: components["schemas"]["JuryRoute"] | null;
             /**
              * Edges
              * @default []
@@ -860,10 +1068,56 @@ export interface components {
             mode: string;
             criterion: components["schemas"]["CriterionVersion"];
             /**
+             * Additional Criteria
+             * @default []
+             */
+            additional_criteria: components["schemas"]["CriterionVersion"][];
+            /**
              * Schema Version
              * @default 1
              */
             schema_version: number;
+        };
+        /** TrialEvent */
+        TrialEvent: {
+            /** Event Id */
+            event_id: string;
+            /** Case Id */
+            case_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Type */
+            type: string;
+            /** Summary */
+            summary: string;
+            /** Synthetic */
+            synthetic: boolean;
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Timestamp */
+            timestamp?: number | null;
+            /** Revision Id */
+            revision_id?: string | null;
+            /** Detail */
+            detail?: string | null;
+        };
+        /** TrialGraphView */
+        TrialGraphView: {
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Trial Id */
+            trial_id: string;
+            /** Nodes */
+            nodes: components["schemas"]["Entity"][];
+            /** Edges */
+            edges: components["schemas"]["Relation"][];
         };
         /** TrialLedger */
         TrialLedger: {
@@ -873,6 +1127,11 @@ export interface components {
             /** Evidence */
             evidence: components["schemas"]["EvidenceRecord"][];
         };
+        /**
+         * TrialProfile
+         * @enum {string}
+         */
+        TrialProfile: "summary" | "standard" | "high_court" | "custom";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1102,6 +1361,109 @@ export interface operations {
             };
         };
     };
+    get_filings_api_v1_cases__case_id__filings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerFiling"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_filing_api_v1_cases__case_id__filings_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerFiling"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exclude_precedent_api_v1_cases__case_id__precedent_invalidate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvalidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invalidation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_case_api_v1_cases__case_id__get: {
         parameters: {
             query?: never;
@@ -1213,6 +1575,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvestigationIntelligence"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_graph_api_v1_cases__case_id__graph_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialGraphView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_timeline_api_v1_cases__case_id__timeline_get: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialEvent"][];
                 };
             };
             /** @description Validation Error */

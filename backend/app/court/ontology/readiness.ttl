@@ -1,0 +1,8 @@
+@prefix court: <urn:llm-court:ontology:v1:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+court:ConfirmedCriterion a owl:Class .
+court:ConjunctiveCriteriaReview a owl:Class ; rdfs:subClassOf court:BoundaryInvestigation .
+court:hasCriterion a owl:ObjectProperty ; rdfs:domain court:Investigation ; rdfs:range court:ConfirmedCriterion .
+court:hasAdditionalCriterion a owl:ObjectProperty ; rdfs:subPropertyOf court:hasCriterion .

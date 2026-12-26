@@ -1,0 +1,166 @@
+{
+  "id": "llm-court-boundary-offline/v2",
+  "frozen_on": "2026-12-26",
+  "design": "Synthetic paired finite-domain tests. Outcomes are written independently of the verifier. Repair is measured separately.",
+  "splits": {
+    "development": [
+      {
+        "id": "dev-inclusive",
+        "source": "def eligible(age):\n    return age <= 18\n",
+        "upper": 18,
+        "expected": "ACQUITTED"
+      },
+      {
+        "id": "dev-strict",
+        "source": "def eligible(age):\n    return age < 18\n",
+        "upper": 18,
+        "expected": "GUILTY_REVISION_REQUIRED"
+      },
+      {
+        "id": "dev-clamped",
+        "source": "def eligible(age):\n    return age <= 30\n",
+        "upper": 25,
+        "expected": "ACQUITTED"
+      }
+    ],
+    "calibration": [
+      {
+        "id": "cal-inclusive",
+        "source": "def eligible(value):\n    return value < 19\n",
+        "upper": 18,
+        "expected": "ACQUITTED"
+      },
+      {
+        "id": "cal-wide",
+        "source": "def eligible(value):\n    return value <= 19\n",
+        "upper": 18,
+        "expected": "GUILTY_REVISION_REQUIRED"
+      },
+      {
+        "id": "cal-tight",
+        "source": "def eligible(value):\n    return value <= 15\n",
+        "upper": 16,
+        "expected": "GUILTY_REVISION_REQUIRED"
+      },
+      {
+        "id": "cal-none",
+        "source": "def eligible(value):\n    return value < 16\n",
+        "upper": 15,
+        "expected": "ACQUITTED"
+      },
+      {
+        "id": "cal-all",
+        "source": "def eligible(value):\n    return value <= 21\n",
+        "upper": 20,
+        "expected": "ACQUITTED"
+      },
+      {
+        "id": "cal-unknown",
+        "source": "def eligible(value):\n    return helper(value)\n",
+        "upper": 17,
+        "expected": "INCONCLUSIVE"
+      }
+    ],
+    "held_out": [
+      {
+        "id": "test-tight",
+        "source": "def eligible(n):\n    return n < 17\n",
+        "upper": 17,
+        "expected": "GUILTY_REVISION_REQUIRED",
+        "repairable": true
+      },
+      {
+        "id": "test-equivalent",
+        "source": "def eligible(n):\n    return n < 20\n",
+        "upper": 19,
+        "expected": "ACQUITTED"
+      },
+      {
+        "id": "test-wide",
+        "source": "def eligible(n):\n    return n <= 20\n",
+        "upper": 18,
+        "expected": "GUILTY_REVISION_REQUIRED",
+        "repairable": true
+      },
+      {
+        "id": "test-none",
+        "source": "def eligible(n):\n    return n <= 14\n",
+        "upper": 15,
+        "expected": "ACQUITTED"
+      },
+      {
+        "id": "test-all",
+        "source": "def eligible(n):\n    return n < 45\n",
+        "upper": 25,
+        "expected": "ACQUITTED"
+      },
+      {
+        "id": "test-upper-edge",
+        "source": "def eligible(n):\n    return n < 16\n",
+        "upper": 16,
+        "expected": "GUILTY_REVISION_REQUIRED",
+        "repairable": true
+      },
+      {
+        "id": "test-branch",
+        "source": "def eligible(n):\n    if n <= 18:\n        return True\n    return False\n",
+        "upper": 18,
+        "expected": "ACQUITTED"
+      },
+      {
+        "id": "test-chain",
+        "source": "def eligible(n):\n    return 16 <= n < 19\n",
+        "upper": 18,
+        "expected": "ACQUITTED"
+      },
+      {
+        "id": "test-conditional-failure",
+        "source": "def eligible(n):\n    return True if n < 18 else False\n",
+        "upper": 18,
+        "expected": "GUILTY_REVISION_REQUIRED"
+      },
+      {
+        "id": "test-indirect",
+        "source": "def eligible(n):\n    return n in (16, 17, 18)\n",
+        "upper": 18,
+        "expected": "INCONCLUSIVE"
+      },
+      {
+        "id": "test-unsupported-loop",
+        "source": "def eligible(n):\n    for y in [n]:\n        return y <= 18\n    return False\n",
+        "upper": 18,
+        "expected": "INCONCLUSIVE"
+      },
+      {
+        "id": "test-syntax",
+        "source": "def eligible(n)\n    return n <= 18\n",
+        "upper": 18,
+        "expected": "GUILTY_REVISION_REQUIRED"
+      }
+    ]
+  },
+  "arms": [
+    "bounded_reference",
+    "extended_verifier",
+    "synthetic_single_assessor",
+    "integrated_offline",
+    "without_counterfactual",
+    "without_calibration",
+    "without_precedent",
+    "without_jury",
+    "without_lex_policy",
+    "without_defeasible",
+    "without_argumentation",
+    "without_symbolic"
+  ],
+  "regime": "paired_synthetic_same_cases_fixed_oracles",
+  "primary_metric": "Exact agreement with scoped fixture outcomes",
+  "rules": {
+    "holdout_labels_in_prompts": false,
+    "holdout_cases_in_precedents": false,
+    "live_inference_calls": 0,
+    "local_training": false,
+    "scope": "Synthetic finite-domain integer predicates, type/syntax findings, and explicit unsupported cases",
+    "unsupported_reporting": "INCONCLUSIVE"
+  }
+}

@@ -1,6 +1,7 @@
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import recording from './boundary-replay.json'
+import { projectTimeline } from './trial-events'
 import { DesignReference } from './design'
 import { OwnerInvestigation } from './owner'
 import './style.css'
@@ -9,6 +10,8 @@ const ownerEnabled = import.meta.env.VITE_ENABLE_OWNER_UI === 'true'
 
 type Detail = 'verdict' | 'gate' | 'rule' | 'claim' | 'evidence' | 'revision' | 'source'
 type Theme = 'dark' | 'light'
+
+const replayEvents = projectTimeline(recording.events.map(event => ({ ...event, schema_version: 1 as const })))
 
 const stages = [
   { title: 'Read the requirement', body: 'The stipulated range is 16 through 20. The function must return true through age 18, including 18 itself.', detail: 'rule' },
@@ -41,7 +44,7 @@ function savePreference(key: string, value: string) {
 
 function savedStep() {
   const value = Number(loadPreference('llm-court-step') ?? 1)
-  return Number.isInteger(value) && value >= 1 && value <= recording.events.length ? value : 1
+  return Number.isInteger(value) && value >= 1 && value <= replayEvents.length ? value : 1
 }
 
 function outcomeLabel(outcome: string) {
@@ -60,7 +63,7 @@ function App() {
   const [step, setStep] = useState(savedStep)
   const [guided, setGuided] = useState(true)
   const [detail, setDetail] = useState<Detail>(() => stages[savedStep() - 1].detail)
-  const event = recording.events[step - 1]
+  const event = replayEvents[step - 1]
   const revision = recording.revisions.find(item => item.revision_id === event.revision_id)!
   const verdictVisible = step === 5 || step === 8
   const evidenceVisible = step === 4 || step === 5 || step >= 7
@@ -140,7 +143,7 @@ function App() {
           <div className="workspace">
             <aside className="timeline" aria-label="Trial timeline">
               <h2 className="label">Proceedings</h2>
-              <ol>{recording.events.map(item =>
+              <ol>{replayEvents.map(item =>
                 <li key={item.event_id}>
                   <button aria-current={item.sequence === step ? 'step' : undefined}
                     disabled={item.sequence > step}
@@ -159,7 +162,7 @@ function App() {
               </div>
               <div className="controls">
                 <button disabled={step === 1} onClick={() => changeStep(step - 1)}>← Previous</button>
-                {step < recording.events.length
+                {step < replayEvents.length
                   ? <button className="primary" onClick={() => changeStep(step + 1)}>Next step →</button>
                   : <button className="primary" onClick={() => changeStep(1)}>Restart trial</button>}
               </div>

@@ -129,7 +129,7 @@ test('owner inspects all five offline intelligence mechanisms in a sealed repair
   await expect(panel.getByText('PROVED', { exact: true })).toBeVisible()
   await page.getByText('Offline research results', { exact: true }).click()
   await page.getByRole('button', { name: 'Load aggregate results' }).click()
-  await expect(page.getByText(/integrated offline · 3\/3 scoped outcomes/)).toBeVisible()
+  await expect(page.getByText(/integrated offline · 12\/12 scoped outcomes/)).toBeVisible()
   const [exported] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('link', { name: 'Download redacted JSON' }).click(),
@@ -170,4 +170,28 @@ test('owner can replay retained stage events over the bounded follow stream', as
   expect(stream).toContain('event: trial.prepared')
   expect(stream).toContain('event: trial.completed')
   expect(stream).not.toContain('event: criteria.confirmed')
+})
+
+test('owner confirms multiple criteria and files an objection against retained evidence', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await enter(page, 'AUDIT')
+  await page.getByLabel('Trial profile').selectOption('custom')
+  await page.getByLabel('Advisory call cap').fill('2')
+  await page.getByLabel('Candidate A').fill(corrected)
+  await page.getByRole('button', { name: 'Add criterion' }).click()
+  await run(page)
+  await expect(page.getByRole('heading', { name: /GUILTY REVISION REQUIRED/ })).toBeVisible()
+  await page.getByText('Typed relationship and filing records', { exact: true }).click()
+  await page.getByRole('button', { name: 'Load graph and filings' }).click()
+  await page.getByLabel('Referenced item').selectOption('evidence|REV-001:C2:boundary')
+  await page.getByLabel('Owner statement').fill('Review the supplemental criterion source.')
+  await page.getByRole('button', { name: 'File statement' }).click()
+  await expect(page.getByText('objection · Review the supplemental criterion source.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /GUILTY REVISION REQUIRED/ })).toBeVisible()
+  await page.getByText('Retained trial timeline', { exact: true }).click()
+  await expect(page.getByText('Saved the examiner stage checkpoint.')).toBeVisible()
+  if (process.env.COURT_SCREENSHOTS) {
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.screenshot({ path: `${process.env.COURT_SCREENSHOTS}/readiness-owner-1440.png` })
+  }
 })

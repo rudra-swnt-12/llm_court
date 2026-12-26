@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { IntelligencePanel, OfflineResearchSummary } from './intelligence'
+import { TrialTimeline } from './trial-events'
+import { IntelligencePanel, OfflineResearchSummary, TrialRelationships } from './intelligence'
 
 type Mode = 'GENERATE' | 'AUDIT' | 'REPAIR' | 'COMPARE' | 'POLICY_REVIEW'
 type CaseState = 'awaiting_confirmation' | 'queued' | 'running' | 'completed' | 'failed' | 'paused' | 'cancelled'
@@ -31,7 +32,7 @@ type Investigation = {
   id: string
   state: CaseState
   supersedes_id: string | null
-  request: { mode: Mode; criterion: Criterion; candidates: string[] }
+  request: { mode: Mode; criterion: Criterion; additional_criteria?: Criterion[]; candidates: string[] }
   result: null | {
     candidates: Verification[]
     comparison?: { summary: string; preferred_revision: string | null }
@@ -109,12 +110,15 @@ export function OwnerInvestigation() {
   const [offlineDeliberation, setOfflineDeliberation] = useState(false)
   const [extendedPredicate, setExtendedPredicate] = useState(false)
   const [mode, setMode] = useState<Mode>('AUDIT')
+  const [trialProfile, setTrialProfile] = useState('summary')
+  const [extraCriteria, setExtraCriteria] = useState(0)
   const [repository, setRepository] = useState<RepositoryInventory | null>(null)
   const [selectedFile, setSelectedFile] = useState<RepositoryFile | null>(null)
   const [candidate, setCandidate] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [previousCase, setPreviousCase] = useState<Investigation | null>(null)
+  const [appealCategory, setAppealCategory] = useState('corrected_criterion')
   const [appealRetry, setAppealRetry] = useState<{ key: string; body: string } | null>(null)
   const [investigation, setInvestigation] = useState<Investigation | null>(null)
   const [retry, setRetry] = useState<{ key: string; body: string } | null>(null)
@@ -200,6 +204,16 @@ export function OwnerInvestigation() {
     const data = new FormData(event.currentTarget)
     const body = JSON.stringify({
       mode,
+      trial_profile: trialProfile,
+      ...(trialProfile === 'custom' ? { advisory_call_cap: Number(data.get('advisoryCap')) } : {}),
+      ...(mode !== 'POLICY_REVIEW' && extraCriteria ? { additional_criteria: Array.from(
+        { length: extraCriteria }, (_, index) => ({
+          function: String(data.get('function')),
+          first_input: Number(data.get(`extra-first-${index}`)),
+          last_input: Number(data.get(`extra-last-${index}`)),
+          inclusive_upper: Number(data.get(`extra-upper-${index}`)),
+        }),
+      ) } : {}),
       criterion: {
         function: String(data.get('function')),
         first_input: Number(data.get('first')),
@@ -262,7 +276,12 @@ export function OwnerInvestigation() {
   async function appeal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
-    const body = JSON.stringify({ inclusive_upper: Number(fields.get('limit')), reason: String(fields.get('reason')) })
+    const body = JSON.stringify({
+      category: appealCategory, reason: String(fields.get('reason')),
+      ...(appealCategory === 'corrected_criterion'
+        ? { inclusive_upper: Number(fields.get('limit')), criterion_number: Number(fields.get('criterionNumber') ?? 1) }
+        : { target_id: String(fields.get('target')) }),
+    })
     const key = appealRetry?.body === body ? appealRetry.key : crypto.randomUUID()
     setAppealRetry({ key, body })
     setPending(true)
@@ -307,6 +326,13 @@ export function OwnerInvestigation() {
             <option value="COMPARE">Compare two candidates</option>
             <option value="POLICY_REVIEW">Review against a policy</option>
           </select></label>
+          <label>Trial profile<select value={trialProfile} onChange={event => setTrialProfile(event.target.value)}>
+            <option value="summary">Summary</option>
+            <option value="standard">Standard</option>
+            <option value="high_court">High Court</option>
+            <option value="custom">Custom</option>
+          </select></label>
+          {trialProfile === 'custom' && <label>Advisory call cap<input type="number" name="advisoryCap" min={0} max={6} defaultValue={6} required /></label>}
           {mode !== 'POLICY_REVIEW' && <label className="offline-choice">
             <input type="checkbox" checked={offlineDeliberation}
               onChange={event => setOfflineDeliberation(event.target.checked)} />
@@ -333,6 +359,18 @@ export function OwnerInvestigation() {
               <label>Inclusive upper limit<input name="upper" required type="number" defaultValue={18} /></label>
             </div>
           </fieldset>
+          {mode !== 'POLICY_REVIEW' && <div>
+            {Array.from({ length: extraCriteria }, (_, index) => <fieldset key={index}>
+              <legend>Supplemental criterion {index + 2}</legend>
+              <div className="criteria-inputs">
+                <label>Additional first input<input name={`extra-first-${index}`} type="number" required defaultValue={16} /></label>
+                <label>Additional last input<input name={`extra-last-${index}`} type="number" required defaultValue={20} /></label>
+                <label>Additional cutoff<input name={`extra-upper-${index}`} type="number" required defaultValue={17} /></label>
+              </div>
+            </fieldset>)}
+            {extraCriteria < 3 && <button type="button" onClick={() => setExtraCriteria(extraCriteria + 1)}>Add criterion</button>}
+            {extraCriteria > 0 && <button type="button" onClick={() => setExtraCriteria(extraCriteria - 1)}>Remove last criterion</button>}
+          </div>}
           {mode === 'POLICY_REVIEW' && <p>Selected policy <strong>boundary-function/v1</strong> requires a single side-effect-free comparison.</p>}
           {mode !== 'GENERATE' && <>
             <details><summary>Inspect a repository ZIP</summary>
@@ -368,6 +406,9 @@ export function OwnerInvestigation() {
               {investigation.request.mode === 'POLICY_REVIEW'
                 ? <p>Apply policy boundary-function/v1. Check Python syntax and the supported comparison shape.</p>
                 : <p>Check {investigation.request.criterion.function} from {investigation.request.criterion.first_input} through {investigation.request.criterion.last_input}. The result must be true at or below {investigation.request.criterion.inclusive_upper}.</p>}
+              {investigation.request.additional_criteria?.map((criterion, index) => <p key={index}>
+                Criterion {index + 2}: {criterion.first_input} through {criterion.last_input}, true at or below {criterion.inclusive_upper}.
+              </p>)}
               <button className="primary" onClick={confirm} disabled={pending}>{pending ? 'Confirming…' : 'Confirm and queue'}</button>
             </>
           )}
@@ -381,8 +422,10 @@ export function OwnerInvestigation() {
               : <button disabled={pending} onClick={() => control('pause')}>Pause investigation</button>}
             <button disabled={pending} onClick={() => control('cancel')}>Cancel investigation</button>
           </div>}
+          <TrialTimeline caseId={investigation.id} state={investigation.state} />
           {investigation.state === 'completed' && <>
             <IntelligencePanel caseId={investigation.id} />
+            <TrialRelationships caseId={investigation.id} />
             <OfflineResearchSummary />
           </>}
           {investigation.result?.comparison && <p>{investigation.result.comparison.summary}</p>}
@@ -412,16 +455,28 @@ export function OwnerInvestigation() {
             <button className="primary" onClick={() => exportReport(investigation)}>Export engineering report</button>
             <a href={`/api/v1/cases/${investigation.id}/export`}>Download redacted JSON</a>
           </>}
-          {investigation.state === 'completed' && !investigation.supersedes_id && (
-            investigation.request.mode === 'AUDIT' || investigation.request.mode === 'COMPARE'
-          ) && <details><summary>Appeal the confirmed criterion</summary>
+          {investigation.state === 'completed' && !investigation.supersedes_id && <details>
+            <summary>Appeal the confirmed criterion or request review</summary>
             <form className="appeal-form" onSubmit={appeal}>
-              <label>Corrected upper limit<input name="limit" type="number" required /></label>
+              <label>Appeal category<select value={appealCategory} onChange={event => setAppealCategory(event.target.value)}>
+                {(investigation.request.mode === 'AUDIT' || investigation.request.mode === 'COMPARE')
+                  ? <option value="corrected_criterion">Corrected criterion</option>
+                  : <option value="corrected_criterion" disabled>Corrected criterion requires Audit or Compare</option>}
+                <option value="evidence_review">Evidence review</option>
+                <option value="objection_review">Objection review</option>
+              </select></label>
+              {appealCategory === 'corrected_criterion' ? <>
+                <label>Corrected upper limit<input name="limit" type="number" required /></label>
+                {!!investigation.request.additional_criteria?.length && <label>Criterion number
+                  <input name="criterionNumber" type="number" min={1} max={1 + investigation.request.additional_criteria.length}
+                    defaultValue={1} required />
+                </label>}
+              </> : <label>Retained evidence or objection ID<input name="target" required maxLength={180} /></label>}
               <label>Reason<textarea name="reason" required maxLength={1000} /></label>
               <button disabled={pending}>{pending ? 'Opening appeal…' : 'Open appeal'}</button>
             </form>
           </details>}
-          <button onClick={() => { setInvestigation(null); setRetry(null); setError(''); setPreviousCase(null); setAppealRetry(null) }}>Start another case</button>
+          <button onClick={() => { setInvestigation(null); setRetry(null); setError(''); setPreviousCase(null); setAppealRetry(null); setAppealCategory('corrected_criterion') }}>Start another case</button>
         </section>
       )}
       {error && <p role="alert" className="owner-error">{error}</p>}

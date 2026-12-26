@@ -8,10 +8,18 @@ def test_frozen_offline_experiment_is_paired_and_reports_ablation_usage():
     assert report["manifest"]["live_calls"] == 0
     assert report["manifest"]["synthetic"] is True
     arms = report["arms"]
-    assert all(arm["denominator"] == 3 for arm in arms.values())
-    assert arms["integrated_offline"]["matching"] == 3
-    assert arms["integrated_offline"]["synthetic_calls"] == 18
-    assert arms["without_counterfactual"]["synthetic_calls"] == 6
+    assert all(arm["denominator"] == 12 for arm in arms.values())
+    assert arms["integrated_offline"]["matching"] == 12
+    assert arms["integrated_offline"]["synthetic_calls"] == 72
+    assert arms["without_counterfactual"]["synthetic_calls"] == 24
+    assert arms["without_precedent"]["retrieved_precedents"] == 0
+    assert report["repair"]["verified_repairs"] == 3
+    assert arms["without_lex_policy"]["matching"] < arms["integrated_offline"]["matching"]
+    assert arms["without_defeasible"]["policy_proof_steps"] == 0
+    assert arms["without_argumentation"]["argument_nodes"] == 0
+    assert arms["without_symbolic"]["symbolic_certificates"] == 0
+    assert arms["without_jury"]["synthetic_calls"] == 0
+    assert evaluate("held_out", "v1")["arms"]["integrated_offline"]["denominator"] == 3
     assert all(profile["status"] == "INSUFFICIENT_EVIDENCE" for profile in report["calibration_profiles"])
 
 

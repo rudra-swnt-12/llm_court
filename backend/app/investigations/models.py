@@ -46,6 +46,7 @@ class InvestigationTrial(Base):
     case_id: Mapped[str] = mapped_column(ForeignKey("investigations.id", ondelete="CASCADE"), primary_key=True)
     id: Mapped[str] = mapped_column(String(36), unique=True)
     criterion: Mapped[dict] = mapped_column(structured)
+    additional_criteria: Mapped[list[dict] | None] = mapped_column(structured)
 
 
 class TrialRevision(Base):
@@ -85,3 +86,35 @@ class TrialCheckpoint(Base):
 
     trial_id: Mapped[str] = mapped_column(ForeignKey("investigation_trials.id", ondelete="CASCADE"), primary_key=True)
     result: Mapped[dict] = mapped_column(structured)
+
+
+class TrialNodeCheckpoint(Base):
+    __tablename__ = "trial_node_checkpoints"
+
+    trial_id: Mapped[str] = mapped_column(ForeignKey("investigation_trials.id", ondelete="CASCADE"), primary_key=True)
+    node: Mapped[str] = mapped_column(String(48), primary_key=True)
+    pipeline_version: Mapped[str] = mapped_column(String(40))
+    result: Mapped[dict] = mapped_column(structured)
+
+
+class TrialFiling(Base):
+    __tablename__ = "trial_filings"
+    __table_args__ = (UniqueConstraint("case_id", "idempotency_key", name="uq_trial_filing_idempotency"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    case_id: Mapped[str] = mapped_column(ForeignKey("investigations.id", ondelete="CASCADE"), index=True)
+    idempotency_key: Mapped[str] = mapped_column(String(128))
+    payload: Mapped[dict] = mapped_column(structured)
+
+
+class PrecedentExclusion(Base):
+    __tablename__ = "precedent_exclusions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ("trial_id", "evidence_id"), ("trial_observations.trial_id", "trial_observations.id"), ondelete="CASCADE",
+        ),
+    )
+
+    trial_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    evidence_id: Mapped[str] = mapped_column(String(140), primary_key=True)
+    reason: Mapped[str] = mapped_column(Text)

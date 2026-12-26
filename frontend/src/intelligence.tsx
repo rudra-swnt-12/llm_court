@@ -37,9 +37,10 @@ export function IntelligencePanel({ caseId }: { caseId: string }) {
       <p className="caption">{record.route.profile} · criterion version {record.ledger.trial.criterion.revision}</p>
       <details>
         <summary>Execution activity</summary>
+        {record.route.judicial_policy && <p>{record.route.judicial_policy.reason}</p>}
         <ul>{record.route.activity.map(item => <li key={item.id}><strong>{item.actor}</strong> · {item.state} · {item.summary}</li>)}</ul>
         <ul>{(record.route.edges ?? []).map(edge =>
-          <li key={edge.kind}>{edge.source} → {edge.target} · {edge.kind}</li>,
+          <li key={`${edge.source}:${edge.target}:${edge.kind}`}>{edge.source} → {edge.target} · {edge.kind}</li>,
         )}</ul>
       </details>
       <details>
@@ -138,6 +139,87 @@ export function OfflineResearchSummary() {
         <ul>{Object.entries(data.arms).map(([name, arm]) =>
           <li key={name}>{name.replaceAll('_', ' ')} · {arm.matching}/{arm.denominator} scoped outcomes · {arm.synthetic_calls} synthetic calls</li>,
         )}</ul>
+      </>}
+    </details>
+  )
+}
+
+type TrialGraphView = components['schemas']['TrialGraphView']
+type Filing = components['schemas']['OwnerFiling']
+
+export function TrialRelationships({ caseId }: { caseId: string }) {
+  const [graph, setGraph] = useState<TrialGraphView | null>(null)
+  const [filings, setFilings] = useState<Filing[]>([])
+  const [kind, setKind] = useState<'objection' | 'counterargument'>('objection')
+  const [failure, setFailure] = useState('')
+  async function load() {
+    try {
+      const [graphResponse, filingsResponse] = await Promise.all([
+        fetch(`/api/v1/cases/${caseId}/graph`),
+        fetch(`/api/v1/cases/${caseId}/filings`),
+      ])
+      if (!graphResponse.ok || !filingsResponse.ok) throw new Error('Trial relationships are unavailable.')
+      setGraph(await graphResponse.json() as TrialGraphView)
+      setFilings(await filingsResponse.json() as Filing[])
+      setFailure('')
+    } catch (problem) {
+      setFailure(problem instanceof Error ? problem.message : 'Trial relationships are unavailable.')
+    }
+  }
+  return (
+    <details className="intelligence-panel">
+      <summary>Typed relationship and filing records</summary>
+      {!graph && <button type="button" onClick={() => void load()}>Load graph and filings</button>}
+      {failure && <p role="alert">{failure}</p>}
+      {graph && <>
+        <p>{graph.nodes.length} entities · {graph.edges.length} relationships</p>
+        <details><summary>Inspect relationships</summary>
+          <ul>{graph.edges.map((edge, index) =>
+            <li key={`${edge.source}/${edge.target}/${index}`}>{edge.relationship} · {edge.source.split('/').at(-1)} → {edge.target.split('/').at(-1)}</li>,
+          )}</ul>
+        </details>
+        <ul>{filings.map(filing => <li key={filing.id}>{filing.kind} · {filing.statement}</li>)}</ul>
+        <form onSubmit={async event => {
+          event.preventDefault()
+          const form = event.currentTarget
+          const data = new FormData(form)
+          const target = String(data.get('target'))
+          const split = target.indexOf('|')
+          if (split < 0) return
+          try {
+            const response = await fetch(`/api/v1/cases/${caseId}/filings`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+              body: JSON.stringify({ kind, target_kind: target.slice(0, split), target_id: target.slice(split + 1),
+                statement: String(data.get('statement')) }),
+            })
+            if (!response.ok) {
+              const body = await response.json()
+              throw new Error(typeof body.detail === 'string' ? body.detail : 'Filing was rejected.')
+            }
+            form.reset()
+            await load()
+          } catch (problem) {
+            setFailure(problem instanceof Error ? problem.message : 'Filing was rejected.')
+          }
+        }}>
+          <label>Filing type<select value={kind} onChange={event => setKind(event.target.value as typeof kind)}>
+            <option value="objection">Objection</option>
+            <option value="counterargument">Counterargument</option>
+          </select></label>
+          <label>Referenced item<select key={kind} name="target" required>
+            <option value="">Select a retained item</option>
+            {kind === 'objection'
+              ? graph.nodes.filter(node => ['revision', 'evidence', 'claim', 'argument'].includes(node.kind)).map(node =>
+                <option key={node.id} value={`${node.kind === 'claim' ? 'argument' : node.kind}|${node.id.split('/').at(-1)}`}>{node.kind} · {node.label}</option>,
+              )
+              : filings.filter(item => item.kind === 'objection').map(item =>
+                <option key={item.id} value={`filing|${item.id}`}>{item.statement}</option>,
+              )}
+          </select></label>
+          <label>Owner statement<textarea name="statement" required maxLength={1200} /></label>
+          <button type="submit">File statement</button>
+        </form>
       </>}
     </details>
   )

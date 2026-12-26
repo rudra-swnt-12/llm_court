@@ -52,6 +52,7 @@ class TrialEnvelope(BaseModel):
     case_id: str
     mode: str
     criterion: CriterionVersion
+    additional_criteria: tuple[CriterionVersion, ...] = ()
     schema_version: int = 1
 
 

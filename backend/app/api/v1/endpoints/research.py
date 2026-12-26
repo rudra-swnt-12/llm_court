@@ -15,6 +15,13 @@ class ArmSummary(BaseModel):
     false_acceptance: int
     abstentions: int
     synthetic_calls: int
+    advisory_correct: int
+    advisory_scored: int
+    counterfactual_pairs: int
+    counterfactual_flips: int
+    unchanged_flips: int
+    retrieved_precedents: int
+    elapsed_ms: float
 
 
 class OfflineSummary(BaseModel):

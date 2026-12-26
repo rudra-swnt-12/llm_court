@@ -5,14 +5,15 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.db.session import SessionLocal
 from app.investigations.advisory import LegacyAdvice
+from app.investigations.agent_graph import GraphInputs, run_graph
 from app.investigations.calibration import previous_profiles
+from app.investigations.checkpoints import LeaseLost, checkpoint_for
 from app.investigations.contracts import request_from_snapshot
 from app.investigations.service import (
     acquire,
     complete,
     prepare_completion,
     prepared_result,
-    verify_request,
 )
 from app.investigations.trials import eligible_precedents
 
@@ -33,11 +34,17 @@ def run_once() -> bool:
             advice = LegacyAdvice.model_validate(claim.request["legacy_advice"]) if "legacy_advice" in claim.request else None
             with SessionLocal() as db:
                 precedents = eligible_precedents(db, claim.trial)
-                profiles = previous_profiles(db) if validated.offline_deliberation else ()
-            result = verify_request(validated, claim.trial, precedents, profiles, advice)
+                profiles = previous_profiles(db)
+            result = run_graph(
+                GraphInputs(request=validated, trial=claim.trial, precedents=precedents, profiles=profiles,
+                            legacy_advice=advice),
+                checkpoint_for(SessionLocal, claim, lambda: int(time())),
+            )
             with SessionLocal() as db:
                 if not prepare_completion(db, claim, int(time()), result):
                     return True
+    except LeaseLost:
+        return True
     except SQLAlchemyError:
         raise
     except Exception:  # noqa: BLE001 - record failed work without exposing task payloads

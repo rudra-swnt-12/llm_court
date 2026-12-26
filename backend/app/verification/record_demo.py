@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from app.court.provenance import derive_provenance
+from app.investigations.events import TrialEvent
 from app.verification.boundary import BoundaryCriterion, verify_boundary
 
 CRITERION = BoundaryCriterion(function="eligible", first_input=16, last_input=20, inclusive_upper=18)
@@ -40,15 +41,11 @@ def build_recording() -> dict:
         "criterion": CRITERION.model_dump(mode="json"),
         "revisions": revisions,
         "events": [
-            {
-                "event_id": f"DEMO-001:{sequence}",
-                "sequence": sequence,
-                "type": kind,
-                "summary": summary,
-                "detail": detail,
-                "revision_id": "REV-001" if sequence < 6 else "REV-002",
-                "synthetic": True,
-            }
+            TrialEvent(
+                event_id=f"DEMO-001:{sequence}", sequence=sequence, case_id="DEMO-001", type=kind,
+                summary=summary, detail=detail, revision_id="REV-001" if sequence < 6 else "REV-002",
+                synthetic=True,
+            ).model_dump(mode="json", exclude_none=True)
             for sequence, (kind, summary, detail) in enumerate(entries, start=1)
         ],
     }

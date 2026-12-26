@@ -11,3 +11,14 @@ def test_extended_pure_predicate_is_verified_without_running_source():
     assert verify_predicate(pure.replace("19", "18"), "REV-002", CRITERION).outcome is Outcome.REVISION_REQUIRED
     unsupported = "def eligible(n):\n    return helper(n) and n <= 18\n"
     assert verify_predicate(unsupported, "REV-003", CRITERION).outcome is Outcome.INCONCLUSIVE
+
+
+def test_bounded_control_flow_chained_comparison_and_conditional():
+    program = """def eligible(age):
+    if -50 <= age <= 18:
+        return True
+    return False if age > 18 else True
+"""
+    assert verify_predicate(program, "REV-010", CRITERION).outcome is Outcome.ACQUITTED
+    unsupported = "def eligible(age):\n    for v in []:\n        return False\n    return True"
+    assert verify_predicate(unsupported, "REV-011", CRITERION).outcome is Outcome.INCONCLUSIVE
