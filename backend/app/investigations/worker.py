@@ -1,14 +1,18 @@
 import logging
+from contextlib import nullcontext
 from time import sleep, time
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.core.config import settings
 from app.db.session import SessionLocal
 from app.investigations.advisory import LegacyAdvice
 from app.investigations.agent_graph import GraphInputs, run_graph
 from app.investigations.calibration import previous_profiles
 from app.investigations.checkpoints import LeaseLost, checkpoint_for
 from app.investigations.contracts import request_from_snapshot
+from app.investigations.live_runtime import http_client, runtime_for
+from app.investigations.models import Investigation
 from app.investigations.service import (
     acquire,
     complete,
@@ -34,12 +38,18 @@ def run_once() -> bool:
             advice = LegacyAdvice.model_validate(claim.request["legacy_advice"]) if "legacy_advice" in claim.request else None
             with SessionLocal() as db:
                 precedents = eligible_precedents(db, claim.trial)
-                profiles = previous_profiles(db)
-            result = run_graph(
-                GraphInputs(request=validated, trial=claim.trial, precedents=precedents, profiles=profiles,
-                            legacy_advice=advice),
-                checkpoint_for(SessionLocal, claim, lambda: int(time())),
-            )
+                case = db.get(Investigation, claim.case_id)
+                if case is None:
+                    return True
+                profiles = previous_profiles(db, case.owner_id)
+            with (http_client() if settings.ENABLE_ACCOUNT_LIVE_INFERENCE else nullcontext()) as client:
+                live = runtime_for(SessionLocal, claim, client) if client is not None else None
+                result = run_graph(
+                    GraphInputs(request=validated, trial=claim.trial, precedents=precedents, profiles=profiles,
+                                legacy_advice=advice),
+                    checkpoint_for(SessionLocal, claim, lambda: int(time())),
+                    advisory=live.run_stage if live is not None else None,
+                )
             with SessionLocal() as db:
                 if not prepare_completion(db, claim, int(time()), result):
                     return True

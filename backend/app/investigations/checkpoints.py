@@ -41,6 +41,7 @@ def checkpoint_for(
                 case.lease_deadline = clock() + LEASE_SECONDS
                 db.commit()
                 return payload
+            case.lease_deadline = clock() + LEASE_SECONDS
             db.commit()
         payload = run()
         with factory() as db:

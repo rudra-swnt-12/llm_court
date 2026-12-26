@@ -11,6 +11,7 @@ class InferenceBudget(Base):
     __tablename__ = "inference_budgets"
 
     id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    owner_id: Mapped[str | None] = mapped_column(ForeignKey("court_accounts.id", name="fk_inference_budget_owner"), index=True)
     scope_digest: Mapped[str] = mapped_column(String(64))
     max_calls: Mapped[int] = mapped_column(Integer)
     max_tokens: Mapped[int] = mapped_column(Integer)

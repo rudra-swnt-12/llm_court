@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    ENABLE_ACCOUNT_LIVE_INFERENCE: bool = False
     ENABLE_LEGACY_REMOTE_INFERENCE: bool = False
     ENABLE_BYOK_METADATA_CHECKS: bool = False
     GROQ_API_KEY: SecretStr | None = None

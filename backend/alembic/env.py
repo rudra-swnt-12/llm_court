@@ -7,6 +7,7 @@ from app.community.models import Publication  # noqa: F401 - register publicatio
 from app.core.config import settings
 
 from app.db.models import Case
+from app.investigations.live_models import LiveTrialGrant  # noqa: F401 - register live trial grants
 from app.investigations.models import Investigation  # noqa: F401 - register investigation tables
 from app.services.remote_models import InferenceBudget  # noqa: F401 - register research accounting tables
 

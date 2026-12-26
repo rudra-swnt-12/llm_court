@@ -488,6 +488,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cases/{case_id}/live/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview */
+        get: operations["preview_api_v1_cases__case_id__live_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/live/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authorize */
+        post: operations["authorize_api_v1_cases__case_id__live_authorize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receipt */
+        get: operations["receipt_api_v1_cases__case_id__live_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cases": {
         parameters: {
             query?: never;
@@ -879,6 +930,19 @@ export interface components {
             /** Elapsed Ms */
             elapsed_ms: number;
         };
+        /** Assessment */
+        Assessment: {
+            /** Alias */
+            alias: string;
+            decision: components["schemas"]["Decision"];
+            /** Reason */
+            reason: string;
+        };
+        /** AssessmentBundle */
+        AssessmentBundle: {
+            /** Assessments */
+            assessments: components["schemas"]["Assessment"][];
+        };
         /** AssessmentInput */
         AssessmentInput: {
             /** Target Id */
@@ -903,6 +967,29 @@ export interface components {
              */
             round: number;
         };
+        /** AssessmentResult */
+        AssessmentResult: {
+            state: components["schemas"]["AssessmentState"];
+            /**
+             * Attempts
+             * @default 0
+             */
+            attempts: number;
+            usage?: components["schemas"]["Usage"] | null;
+            assessment?: components["schemas"]["AssessmentBundle"] | null;
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /** Retry After */
+            retry_after?: number | null;
+        };
+        /**
+         * AssessmentState
+         * @enum {string}
+         */
+        AssessmentState: "COMPLETED" | "NOT_AUTHORIZED" | "BUDGET_EXHAUSTED" | "QUOTA_WAIT" | "CANCELLED" | "TIMEOUT" | "PROVIDER_FAILED" | "INVALID_RESPONSE";
         /** BoundaryCertificate */
         BoundaryCertificate: {
             /** Status */
@@ -1037,6 +1124,21 @@ export interface components {
              * @constant
              */
             confirm: true;
+        };
+        /** Consent */
+        Consent: {
+            /** Digest */
+            digest: string;
+            /**
+             * Confirm Disclosure
+             * @constant
+             */
+            confirm_disclosure: true;
+            /**
+             * Confirm Free Only
+             * @constant
+             */
+            confirm_free_only: true;
         };
         /** CriterionVersion */
         CriterionVersion: {
@@ -1324,7 +1426,7 @@ export interface components {
              * @default comparison
              * @enum {string}
              */
-            verifier_profile: "comparison" | "predicate" | "predicate_membership";
+            verifier_profile: "comparison" | "predicate" | "predicate_membership" | "predicate_literal_match";
         };
         /** Judgement */
         Judgement: {
@@ -1339,6 +1441,15 @@ export interface components {
             sensitivity: boolean;
             /** Noise Flip */
             noise_flip: boolean;
+        };
+        /** JuryComparison */
+        JuryComparison: {
+            /** Pairs */
+            pairs: number;
+            /** Presentation Flips */
+            presentation_flips: number;
+            /** Unchanged Flips */
+            unchanged_flips: number;
         };
         /** JuryRoute */
         JuryRoute: {
@@ -1421,6 +1532,74 @@ export interface components {
             /** Target */
             target: string;
             kind: components["schemas"]["Relationship"];
+        };
+        /** LivePreview */
+        LivePreview: {
+            /** Digest */
+            digest: string;
+            /** Calls */
+            calls: components["schemas"]["PlannedCall"][];
+            /** Max Requests */
+            max_requests: number;
+            /**
+             * Max Retries
+             * @default 0
+             */
+            max_retries: number;
+            /** Max Reserved Tokens */
+            max_reserved_tokens: number;
+            /** Max Input Tokens */
+            max_input_tokens: number;
+            /** Max Output Tokens */
+            max_output_tokens: number;
+            /**
+             * Authority
+             * @default ADVISORY_ONLY
+             * @constant
+             */
+            authority: "ADVISORY_ONLY";
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** LiveReceipt */
+        LiveReceipt: {
+            /** Case Id */
+            case_id: string;
+            /** Run State */
+            run_state: string;
+            /**
+             * Authority
+             * @default ADVISORY_ONLY
+             * @constant
+             */
+            authority: "ADVISORY_ONLY";
+            /**
+             * Synthetic
+             * @default false
+             * @constant
+             */
+            synthetic: false;
+            /**
+             * Receipt
+             * @default []
+             */
+            receipt: components["schemas"]["SlotReceipt"][];
+            /**
+             * Request Attempts
+             * @default 0
+             */
+            request_attempts: number;
+            /**
+             * Reported Tokens
+             * @default 0
+             */
+            reported_tokens: number;
+            /**
+             * Held Tokens
+             * @default 0
+             */
+            held_tokens: number;
+            paired_jury?: components["schemas"]["JuryComparison"] | null;
         };
         /**
          * Mode
@@ -1518,6 +1697,26 @@ export interface components {
             visibility: "PRIVATE" | "PUBLIC";
             /** Label */
             label: string;
+        };
+        /** PlannedCall */
+        PlannedCall: {
+            /** Slot */
+            slot: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "examiner" | "defense" | "prosecutor" | "jury" | "judge";
+            /** Model */
+            model: string;
+            /** Endpoint */
+            endpoint: string;
+            /** Input Estimate */
+            input_estimate: number;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
         };
         /** PolicyProof */
         PolicyProof: {
@@ -1839,6 +2038,23 @@ export interface components {
          * @enum {string}
          */
         RunStatus: "COMPLETED" | "NOT_RUN" | "EXECUTION_FAILED" | "UNSUPPORTED";
+        /** SlotReceipt */
+        SlotReceipt: {
+            /** Slot */
+            slot: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "examiner" | "defense" | "prosecutor" | "jury" | "judge";
+            /** Model */
+            model: string;
+            /** State */
+            state: string;
+            /** Elapsed Ms */
+            elapsed_ms: number | null;
+            response: components["schemas"]["AssessmentResult"] | null;
+        };
         /**
          * State
          * @enum {string}
@@ -1946,6 +2162,15 @@ export interface components {
          * @enum {string}
          */
         TrialProfile: "summary" | "standard" | "high_court" | "custom";
+        /** Usage */
+        Usage: {
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /** Total Tokens */
+            total_tokens: number;
+        };
         /** ValidationConsent */
         ValidationConsent: {
             /**
@@ -2956,6 +3181,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LegacyResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_cases__case_id__live_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LivePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    authorize_api_v1_cases__case_id__live_authorize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Consent"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveReceipt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receipt_api_v1_cases__case_id__live_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveReceipt"];
                 };
             };
             /** @description Validation Error */

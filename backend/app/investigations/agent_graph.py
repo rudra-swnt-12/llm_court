@@ -146,15 +146,16 @@ def examiner(state: GraphState) -> NodeUpdate:
     )}
 
 
+def candidate_sources(request: InvestigationRequest) -> tuple[str, ...]:
+    if request.mode is Mode.GENERATE:
+        criterion = request.criterion
+        return (f"def {criterion.function}(value):\n    return value <= {criterion.inclusive_upper}\n",)
+    return request.candidates
+
+
 def defense(state: GraphState) -> NodeUpdate:
     request = state["inputs"].request
-    criterion = state["exam"].criterion.value
-    generated = request.mode is Mode.GENERATE
-    sources = (
-        (f"def {criterion.function}(value):\n    return value <= {criterion.inclusive_upper}\n",)
-        if generated else request.candidates
-    )
-    return {"drafts": Drafts(sources=sources, generated=generated)}
+    return {"drafts": Drafts(sources=candidate_sources(request), generated=request.mode is Mode.GENERATE)}
 
 
 def verify_source(state: GraphState, source: str, index: int, parent_id: str | None = None):
@@ -378,7 +379,7 @@ def judge(state: GraphState) -> NodeUpdate:
     return {"final": result}
 
 
-def run_graph(inputs: GraphInputs, checkpoint: Checkpoint | None = None) -> dict:
+def run_graph(inputs: GraphInputs, checkpoint: Checkpoint | None = None, advisory: Callable[[str], None] | None = None) -> dict:
     if inputs.research_ablation != "none" and (
         checkpoint is not None or not inputs.assessment_purpose.startswith("experiment-")
     ):
@@ -402,9 +403,15 @@ def run_graph(inputs: GraphInputs, checkpoint: Checkpoint | None = None) -> dict
 
     def stage(name: str, run: Node) -> RunnableLambda[GraphState, NodeUpdate]:
         def invoke(state: GraphState) -> NodeUpdate:
+            def execute() -> NodeUpdate:
+                update = {} if name == "jury" and not state["jury_route"].selected else run(state)
+                if advisory is not None:
+                    advisory(name)
+                return update
+
             if checkpoint is None:
-                return run(state)
-            return NODE_UPDATE.validate_python(checkpoint(name, lambda: NODE_UPDATE.dump_python(run(state), mode="json")))
+                return execute()
+            return NODE_UPDATE.validate_python(checkpoint(name, lambda: NODE_UPDATE.dump_python(execute(), mode="json")))
         return RunnableLambda(invoke)
 
     graph = StateGraph(GraphState)
@@ -417,7 +424,10 @@ def run_graph(inputs: GraphInputs, checkpoint: Checkpoint | None = None) -> dict
     graph.add_edge(START, sequence[0][0])
     for (source, _), (target, _) in pairwise(sequence):
         graph.add_edge(source, target)
-    graph.add_conditional_edges("routing", select_jury, {"jury": "jury", "judge": "judge"})
+    if advisory is None:
+        graph.add_conditional_edges("routing", select_jury, {"jury": "jury", "judge": "judge"})
+    else:
+        graph.add_edge("routing", "jury")
     graph.add_edge("jury", "judge")
     graph.add_edge("judge", END)
     return graph.compile().invoke({"inputs": inputs, "scope": scope})["final"]

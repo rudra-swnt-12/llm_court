@@ -15,6 +15,7 @@ from app.accounts.models import Account
 from app.accounts.provider_models import ProviderCheck, ProviderSetting
 from app.core.config import settings
 from app.services.remote_gateway import pilot_registry
+from app.services.remote_models import InferenceAttempt, InferenceBudget
 
 router = APIRouter(prefix="/account/providers/groq")
 GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models"
@@ -60,6 +61,18 @@ def cipher() -> Fernet:
     raise HTTPException(503, "Provider credential storage is unavailable.")
 
 
+def stored_credential(setting: ProviderSetting) -> SecretStr:
+    if setting.encrypted_key is None:
+        raise HTTPException(409, "Add a provider credential before using it.")
+    try:
+        owner, secret = cipher().decrypt(setting.encrypted_key.encode()).decode().split(":", 1)
+        if owner != setting.account_id:
+            raise ValueError
+        return SecretStr(secret)
+    except (InvalidToken, UnicodeError, ValueError):
+        raise HTTPException(503, "Provider credential must be replaced.") from None
+
+
 def metadata_status(secret: str, model: str) -> str:
     try:
         with httpx.Client(timeout=8, trust_env=False, follow_redirects=False) as client:
@@ -89,7 +102,13 @@ def get_settings(identity: Identity, db: Database, response: Response) -> Provid
     checks = db.scalar(select(func.count()).select_from(ProviderCheck).where(
         ProviderCheck.account_id == identity.id, ProviderCheck.started_at >= today,
     )) or 0
+    calls, tokens = db.execute(select(
+        func.count(), func.coalesce(func.sum(func.coalesce(InferenceAttempt.used_tokens, InferenceAttempt.reserved_tokens)), 0),
+    ).join(InferenceBudget, InferenceBudget.id == InferenceAttempt.budget_id).where(
+        InferenceBudget.owner_id == identity.id, InferenceAttempt.started_at >= today,
+    )).one()
     return ProviderState(
+        inference_calls=calls, inference_tokens=tokens,
         configured=bool(current and current.encrypted_key), available_models=models(),
         model=current.model if current and current.encrypted_key else None,
         request_budget=current.request_budget if current and current.encrypted_key else 0,
@@ -143,16 +162,11 @@ def validate_settings(consent: ValidationConsent, identity: Identity, db: Databa
     )).one()
     if attempts >= METADATA_CALL_LIMIT or (latest is not None and latest > now - 60):
         raise HTTPException(429, "Provider credential check limit reached.")
-    try:
-        account, secret = cipher().decrypt(current.encrypted_key.encode()).decode().split(":", 1)
-        if account != identity.id:
-            raise ValueError
-    except (InvalidToken, UnicodeError, ValueError):
-        raise HTTPException(503, "Provider credential must be replaced.") from None
+    secret = stored_credential(current)
     check_id, model, version = str(uuid4()), current.model, current.key_version
     db.add(ProviderCheck(id=check_id, account_id=identity.id, started_at=now, model=model, state="STARTED"))
     db.commit()
-    outcome = metadata_status(secret, model)
+    outcome = metadata_status(secret.get_secret_value(), model)
     db.execute(update(ProviderCheck).where(ProviderCheck.id == check_id).values(state=outcome))
     db.execute(update(ProviderSetting).where(
         ProviderSetting.account_id == identity.id, ProviderSetting.key_version == version,

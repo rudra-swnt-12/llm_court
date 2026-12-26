@@ -4,7 +4,7 @@ import argparse
 import json
 import os
 from collections.abc import Callable
-from time import sleep
+from time import monotonic, sleep
 
 import httpx
 from pydantic import SecretStr
@@ -18,6 +18,7 @@ from app.services.remote_gateway import (
     Registry,
     RemoteGateway,
     charter_digest,
+    estimate_input,
     payload_for,
     pilot_registry,
 )
@@ -44,21 +45,20 @@ def request_for(sources: tuple[str, ...], variant: str) -> BlindRequest:
     )
 
 
-def smoke_charter(registry: Registry, run_id: str = "boundary-smoke-v1") -> Disclosure:
+def smoke_charter(registry: Registry, run_id: str = "boundary-smoke-v2") -> Disclosure:
     return Disclosure(
         run_id=run_id, purpose="sanitized-smoke", registry_digest=fingerprint(registry.model_dump(mode="json")),
-        allowed_request_digests=frozenset(
-            fingerprint(request_for(sources, variant).model_dump(mode="json"))
-            for _, sources in CASES for variant in VARIANTS
+        payload_schedule=tuple(
+            fingerprint(payload_for(model, request_for(sources, variant), 384))
+            for _, sources in CASES for model in registry.models for variant in VARIANTS
         ),
-        max_calls=24, max_tokens=47_616,
+        inter_block_seconds=61, max_calls=24, max_tokens=47_616,
     )
 
 
 def plan(registry: Registry, charter: Disclosure) -> dict:
     sizes = [
-        len(json.dumps(payload_for(model, request_for(sources, variant), charter.max_output_tokens),
-                       ensure_ascii=False, separators=(",", ":")).encode()) + 96
+        estimate_input(payload_for(model, request_for(sources, variant), charter.max_output_tokens))
         for model in registry.models for _, sources in CASES for variant in VARIANTS
     ]
     return {
@@ -76,17 +76,19 @@ def execute(gateway: RemoteGateway, between_cases: Callable[[int], None]) -> dic
     records: list[dict] = []
     for index, (case, sources) in enumerate(CASES):
         if index:
-            between_cases(61)
+            between_cases(gateway.disclosure.inter_block_seconds)
         drafts = []
         for model in gateway.registry.models:
             for variant in VARIANTS:
+                started = monotonic()
                 response = gateway.assess(model, request_for(sources, variant), independent=True)
-                drafts.append({"case": case, "model": model.name, "variant": variant, **response.model_dump(mode="json")})
+                drafts.append({"case": case, "model": model.name, "variant": variant,
+                               "elapsed_ms": round((monotonic() - started) * 1000), **response.model_dump(mode="json")})
                 if response.state is not AssessmentState.COMPLETED:
                     # A partially locked block discloses status/usage only.
                     return {"state": response.state, "records": [
                         *records, *[{**draft, "assessment": None} for draft in drafts],
-                    ]}
+                    ], **gateway.ledger.usage_report()}
         records.extend(drafts)
     pairs, repeat_flips, variant_flips = 0, 0, 0
     for case, _ in CASES:
@@ -103,13 +105,13 @@ def execute(gateway: RemoteGateway, between_cases: Callable[[int], None]) -> dic
     return {
         "state": AssessmentState.COMPLETED, "records": records,
         "matched_pairs": pairs, "unchanged_flips": repeat_flips, "presentation_flips": variant_flips,
-        "reported_tokens": sum(item["usage"]["total_tokens"] for item in records),
+        **gateway.ledger.usage_report(),
     }
 
 
 def cli() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--run-id", default="boundary-smoke-v1")
+    parser.add_argument("--run-id", default="boundary-smoke-v2")
     parser.add_argument("--execute", action="store_true", help="Requires a separately approved disclosure digest.")
     args = parser.parse_args()
     registry = pilot_registry()

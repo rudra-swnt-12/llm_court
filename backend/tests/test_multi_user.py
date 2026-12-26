@@ -322,3 +322,137 @@ def test_calibration_history_and_cluster_deduplication_are_tenant_scoped(tenants
     seal(bob, engine, ids[1])
     with Session(engine) as db:
         assert [profile.successes for profile in previous_profiles(db, SECOND)] == [1, 1]
+
+
+def live_fixture(alice, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    from app.accounts.providers import models
+
+    monkeypatch.setattr(settings, "BYOK_ENCRYPTION_KEY", SecretStr(Fernet.generate_key().decode()))
+    secret = "gsk_" + "live-fixture-placeholder"
+    stored = alice.put(API + "/account/providers/groq", headers={"Origin": BASE}, json={
+        "api_key": secret, "model": models()[0], "request_budget": 10, "token_budget": 19_840,
+    })
+    assert stored.status_code == 200, stored.text
+    case_id = create(alice)
+    path = f"{API}/cases/{case_id}/live"
+    preview = alice.get(path + "/preview")
+    assert preview.status_code == 200, preview.text
+    return case_id, secret, preview.json()
+
+
+def test_live_graph_exact_consent_usage_and_authority(tenants, monkeypatch):
+    import json
+
+    from sqlalchemy.orm import sessionmaker
+
+    from app.investigations.agent_graph import GraphInputs, run_graph
+    from app.investigations.checkpoints import checkpoint_for
+    from app.investigations.live_models import LiveTrialGrant
+    from app.investigations.live_plan import live_plan
+    from app.investigations.live_runtime import LiveRuntime
+    from app.services.remote_gateway import pilot_registry
+
+    alice, bob, engine, _ = tenants
+    assert sign_in(alice, "alice").status_code == sign_in(bob, "bob").status_code == 204
+    case_id, credential, preview = live_fixture(alice, monkeypatch)
+    path = f"{API}/cases/{case_id}/live"
+    consent = {"digest": preview["digest"], "confirm_disclosure": True, "confirm_free_only": True}
+    assert preview["max_requests"] == 10
+    assert preview["max_retries"] == 0
+    assert preview["max_reserved_tokens"] == 19_840
+    assert preview["authority"] == "ADVISORY_ONLY"
+    assert credential not in str(preview)
+    assert bob.get(path + "/preview").status_code == 404
+    assert bob.post(path + "/authorize", headers={"Origin": BASE}, json=consent).status_code == 404
+    assert alice.post(path + "/authorize", headers={"Origin": BASE}, json=consent).status_code == 403
+    monkeypatch.setattr(settings, "ENABLE_ACCOUNT_LIVE_INFERENCE", True)
+    wrong = {**consent, "digest": "0" * 64}
+    assert alice.post(path + "/authorize", headers={"Origin": BASE}, json=wrong).status_code == 409
+    assert alice.post(path + "/authorize", headers={"Origin": BASE}, json=consent).status_code == 202
+    assert alice.post(path + "/authorize", headers={"Origin": BASE}, json=consent).status_code == 409
+
+    now = [100]
+    seen = []
+    wire_preview = [call["payload"] for call in preview["calls"]]
+
+    def groq(request):
+        assert request.headers["Authorization"] == f"Bearer {credential}"
+        data = json.loads(request.content)
+        assert data == wire_preview[len(seen)]
+        seen.append(data)
+        aliases = json.loads(data["messages"][1]["content"])["candidates"]
+        content = json.dumps({"assessments": [
+            {"alias": item["alias"], "decision": "SUPPORT", "reason": "Mock advisory opinion."} for item in aliases
+        ]})
+        if len(seen) == 7:
+            assert alice.get(path).json()["paired_jury"] is None
+            assert all(item["response"] is None or item["response"]["assessment"] is None
+                       for item in alice.get(path).json()["receipt"] if item["role"] == "jury")
+        return httpx.Response(200, json={
+            "model": data["model"], "choices": [
+                {"finish_reason": "stop", "message": {"content": content, "reasoning": "never persisted"}},
+            ], "usage": {"prompt_tokens": 110, "completion_tokens": 30, "total_tokens": 140},
+        })
+
+    factory = sessionmaker(engine)
+    registry = pilot_registry()
+    with httpx.Client(transport=httpx.MockTransport(groq)) as client, factory() as db:
+        claim = acquire(db, now[0])
+        assert claim is not None
+        grant = db.get(LiveTrialGrant, case_id)
+        assert grant is not None
+        data = InvestigationRequest.model_validate(claim.request)
+        plan = live_plan(case_id, data, registry, grant.selected_model)
+        runtime = LiveRuntime(factory, claim, grant, plan, registry, client, clock=lambda: now[0],
+                              sleeper=lambda seconds: now.__setitem__(0, now[0] + int(seconds)))
+        result = run_graph(GraphInputs(request=data, trial=claim.trial), checkpoint_for(factory, claim, lambda: now[0]),
+                           advisory=runtime.run_stage)
+        assert result["candidates"][0]["outcome"] == "GUILTY_REVISION_REQUIRED"
+        assert complete(db, claim, now[0] + 1, result)
+    assert len(seen) == 10
+    assert now[0] >= 160
+    receipt = alice.get(path).json()
+    assert receipt["request_attempts"] == 10 and receipt["reported_tokens"] == 1400 and receipt["held_tokens"] == 0
+    assert receipt["paired_jury"] == {"pairs": 2, "presentation_flips": 0, "unchanged_flips": 0}
+    assert "never persisted" not in str(receipt)
+    assert bob.get(path).status_code == 404
+    assert bob.get(API + "/account/providers/groq").json()["inference_calls"] == 0
+
+
+def test_live_recovery_does_not_resend_uncertain_slot(tenants, monkeypatch):
+    from sqlalchemy.orm import sessionmaker
+
+    from app.investigations.live_models import LiveTrialGrant, LiveTrialSlot
+    from app.investigations.live_plan import live_plan
+    from app.investigations.live_runtime import LiveRuntime
+    from app.services.remote_gateway import pilot_registry
+
+    alice, _, engine, _ = tenants
+    assert sign_in(alice, "alice").status_code == 204
+    case_id, _, preview = live_fixture(alice, monkeypatch)
+    monkeypatch.setattr(settings, "ENABLE_ACCOUNT_LIVE_INFERENCE", True)
+    path = f"{API}/cases/{case_id}/live"
+    assert alice.post(path + "/authorize", headers={"Origin": BASE}, json={
+        "digest": preview["digest"], "confirm_disclosure": True, "confirm_free_only": True,
+    }).status_code == 202
+    factory = sessionmaker(engine)
+    registry = pilot_registry()
+    mocked = httpx.MockTransport(lambda _: pytest.fail("A recovery must not resend an uncertain slot"))
+    with httpx.Client(transport=mocked) as client, factory() as db:
+        claim = acquire(db, 100)
+        assert claim is not None
+        grant = db.get(LiveTrialGrant, case_id)
+        assert grant is not None
+        plan = live_plan(case_id, InvestigationRequest.model_validate(claim.request), registry, grant.selected_model)
+        crashed = LiveRuntime(factory, claim, grant, plan, registry, client, clock=lambda: 100)
+        assert crashed.reserve_slot(plan.calls[0]) == "RESERVED"
+        renewed_claim = acquire(db, 131)
+        assert renewed_claim is not None
+        recovered = LiveRuntime(factory, renewed_claim, grant, plan, registry, client, clock=lambda: 131)
+        recovered.run_stage("examiner")
+        recovered.run_stage("defense")
+        db.expire_all()
+        assert db.get(LiveTrialSlot, (case_id, "examiner")).state == "UNCERTAIN"
+        assert db.get(LiveTrialSlot, (case_id, "defense")) is None
