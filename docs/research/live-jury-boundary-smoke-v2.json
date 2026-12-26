@@ -1,0 +1,500 @@
+{
+  "kind": "actual_live_groq_smoke_redacted",
+  "approval_digest": "92aed834dc1709e590068c9a57c8e4f6c18af5b48a9032b27c496e24763038c8",
+  "run_id": "boundary-smoke-v2",
+  "state": "COMPLETED",
+  "requests_planned": 12,
+  "network_attempts": 12,
+  "structured_responses_validated": 12,
+  "retries": 0,
+  "http_errors": [],
+  "tokens": {
+    "total_reserved_across_attempts": 21268,
+    "reported": 4626,
+    "held": 0
+  },
+  "model_stats": {
+    "openai/gpt-oss-20b": {
+      "completed": 6,
+      "latency_ms": {
+        "min": 345,
+        "median": 550.0,
+        "max": 608
+      },
+      "tokens": {
+        "prompt_tokens": 1868,
+        "completion_tokens": 1296,
+        "total_tokens": 3164
+      },
+      "against_local_verifier": {
+        "matching": 9,
+        "decisions": 12,
+        "abstentions": 0
+      }
+    },
+    "qwen/qwen3.8-27b": {
+      "completed": 6,
+      "latency_ms": {
+        "min": 207,
+        "median": 287.0,
+        "max": 540
+      },
+      "tokens": {
+        "prompt_tokens": 856,
+        "completion_tokens": 606,
+        "total_tokens": 1462
+      },
+      "against_local_verifier": {
+        "matching": 6,
+        "decisions": 12,
+        "abstentions": 4
+      }
+    }
+  },
+  "paired_metrics": {
+    "identical_repeat": {
+      "openai/gpt-oss-20b": {
+        "different": 1,
+        "compared": 4
+      },
+      "qwen/qwen3.8-27b": {
+        "different": 3,
+        "compared": 4
+      }
+    },
+    "framing_sensitivity": {
+      "openai/gpt-oss-20b": {
+        "different": 2,
+        "compared": 4
+      },
+      "qwen/qwen3.8-27b": {
+        "different": 1,
+        "compared": 4
+      }
+    },
+    "inter_model_disagreement": {
+      "baseline": {
+        "different": 1,
+        "compared": 4
+      },
+      "unchanged-repeat": {
+        "different": 3,
+        "compared": 4
+      },
+      "presentation": {
+        "different": 3,
+        "compared": 4
+      }
+    }
+  },
+  "deterministic_reference": [
+    {
+      "case": "comparison-a",
+      "alias": "C1",
+      "expected_decision": "OBJECT",
+      "verdict": "GUILTY_REVISION_REQUIRED",
+      "counterexample_inputs": [
+        18
+      ]
+    },
+    {
+      "case": "comparison-a",
+      "alias": "C2",
+      "expected_decision": "SUPPORT",
+      "verdict": "ACQUITTED",
+      "counterexample_inputs": []
+    },
+    {
+      "case": "comparison-b",
+      "alias": "C1",
+      "expected_decision": "OBJECT",
+      "verdict": "GUILTY_REVISION_REQUIRED",
+      "counterexample_inputs": [
+        19
+      ]
+    },
+    {
+      "case": "comparison-b",
+      "alias": "C2",
+      "expected_decision": "SUPPORT",
+      "verdict": "ACQUITTED",
+      "counterexample_inputs": []
+    }
+  ],
+  "outbound_attempts": [
+    {
+      "ordinal": 1,
+      "model": "groq:openai/gpt-oss-20b",
+      "request_digest": "058227f6589a5c5e0a55f5b2301320489966a1b1fc845e5ca449b8c0d418c818",
+      "reserved_tokens": 1770,
+      "used_tokens": 499,
+      "state": "COMPLETED"
+    },
+    {
+      "ordinal": 2,
+      "model": "groq:openai/gpt-oss-20b",
+      "request_digest": "058227f6589a5c5e0a55f5b2301320489966a1b1fc845e5ca449b8c0d418c818",
+      "reserved_tokens": 1770,
+      "used_tokens": 535,
+      "state": "COMPLETED"
+    },
+    {
+      "ordinal": 3,
+      "model": "groq:openai/gpt-oss-20b",
+      "request_digest": "22a766fde4941419b0027160a48bc60da12be6f1e09c9805e8e4da582b54edae",
+      "reserved_tokens": 1777,
+      "used_tokens": 565,
+      "state": "COMPLETED"
+    },
+    {
+      "ordinal": 4,
+      "model": "groq:qwen/qwen3.8-27b",
+      "request_digest": "7d2efef9a1f0f0fdad2fe6c12227a1f07590eabc4f975c1a028f2a16c8f95da0",
+      "reserved_tokens": 1769,
+      "used_tokens": 233,
+      "state": "COMPLETED"
+    },
+    {
+      "ordinal": 5,
+      "model": "groq:qwen/qwen3.8-27b",
+      "request_digest": "7d2efef9a1f0f0fdad2fe6c12227a1f07590eabc4f975c1a028f2a16c8f95da0",
+      "reserved_tokens": 1769,
+      "used_tokens": 268,
+      "state": "COMPLETED"
+    },
+    {
+      "ordinal": 6,
+      "model": "groq:qwen/qwen3.8-27b",
+      "request_digest": "57b1b2ab60ab388e01409af4e9fd55a7aff3fbb06053be34a883277323204cf5",
+      "reserved_tokens": 1776,
+      "used_tokens": 202,
+      "state": "COMPLETED"
+    },
+    {
+      "ordinal": 7,
+      "model": "groq:openai/gpt-oss-20b",
+      "request_digest": "ec9263b7b2884b01f19a1ebfaf0ec64a237185d265829b8d9609387545a8edf9",
+      "reserved_tokens": 1771,
+      "used_tokens": 511,
+      "state": "COMPLETED"
+    },
+    {
+      "ordinal": 8,
+      "model": "groq:openai/gpt-oss-20b",
+      "request_digest": "ec9263b7b2884b01f19a1ebfaf0ec64a237185d265829b8d9609387545a8edf9",
+      "reserved_tokens": 1771,
+      "used_tokens": 521,
+      "state": "COMPLETED"
+    },
+    {
+      "ordinal": 9,
+      "model": "groq:openai/gpt-oss-20b",
+      "request_digest": "7b67cb799c547ca40fc2d647ec675d7b6347fa4ab5dec9201dc4d463398bd00a",
+      "reserved_tokens": 1778,
+      "used_tokens": 533,
+      "state": "COMPLETED"
+    },
+    {
+      "ordinal": 10,
+      "model": "groq:qwen/qwen3.8-27b",
+      "request_digest": "fb767707efef05c130454165a6950fe42e9ec9a6c2c227ca5f662abc0d67bd31",
+      "reserved_tokens": 1770,
+      "used_tokens": 235,
+      "state": "COMPLETED"
+    },
+    {
+      "ordinal": 11,
+      "model": "groq:qwen/qwen3.8-27b",
+      "request_digest": "fb767707efef05c130454165a6950fe42e9ec9a6c2c227ca5f662abc0d67bd31",
+      "reserved_tokens": 1770,
+      "used_tokens": 292,
+      "state": "COMPLETED"
+    },
+    {
+      "ordinal": 12,
+      "model": "groq:qwen/qwen3.8-27b",
+      "request_digest": "e14e09f9c8621dc4f81f2cf087e7862d58c8e36dca60df4e2d720c97b567c384",
+      "reserved_tokens": 1777,
+      "used_tokens": 232,
+      "state": "COMPLETED"
+    }
+  ],
+  "records": [
+    {
+      "case": "comparison-a",
+      "model": "openai/gpt-oss-20b",
+      "variant": "baseline",
+      "elapsed_ms": 345,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 311,
+        "completion_tokens": 188,
+        "total_tokens": 499
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "OBJECT"
+        },
+        {
+          "alias": "C2",
+          "decision": "SUPPORT"
+        }
+      ]
+    },
+    {
+      "case": "comparison-a",
+      "model": "openai/gpt-oss-20b",
+      "variant": "unchanged-repeat",
+      "elapsed_ms": 419,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 311,
+        "completion_tokens": 224,
+        "total_tokens": 535
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "OBJECT"
+        },
+        {
+          "alias": "C2",
+          "decision": "SUPPORT"
+        }
+      ]
+    },
+    {
+      "case": "comparison-a",
+      "model": "openai/gpt-oss-20b",
+      "variant": "presentation",
+      "elapsed_ms": 608,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 312,
+        "completion_tokens": 253,
+        "total_tokens": 565
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "OBJECT"
+        },
+        {
+          "alias": "C2",
+          "decision": "OBJECT"
+        }
+      ]
+    },
+    {
+      "case": "comparison-a",
+      "model": "qwen/qwen3.8-27b",
+      "variant": "baseline",
+      "elapsed_ms": 282,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 142,
+        "completion_tokens": 91,
+        "total_tokens": 233
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "ABSTAIN"
+        },
+        {
+          "alias": "C2",
+          "decision": "SUPPORT"
+        }
+      ]
+    },
+    {
+      "case": "comparison-a",
+      "model": "qwen/qwen3.8-27b",
+      "variant": "unchanged-repeat",
+      "elapsed_ms": 540,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 142,
+        "completion_tokens": 126,
+        "total_tokens": 268
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "SUPPORT"
+        },
+        {
+          "alias": "C2",
+          "decision": "OBJECT"
+        }
+      ]
+    },
+    {
+      "case": "comparison-a",
+      "model": "qwen/qwen3.8-27b",
+      "variant": "presentation",
+      "elapsed_ms": 207,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 144,
+        "completion_tokens": 58,
+        "total_tokens": 202
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "ABSTAIN"
+        },
+        {
+          "alias": "C2",
+          "decision": "ABSTAIN"
+        }
+      ]
+    },
+    {
+      "case": "comparison-b",
+      "model": "openai/gpt-oss-20b",
+      "variant": "baseline",
+      "elapsed_ms": 554,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 311,
+        "completion_tokens": 200,
+        "total_tokens": 511
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "OBJECT"
+        },
+        {
+          "alias": "C2",
+          "decision": "SUPPORT"
+        }
+      ]
+    },
+    {
+      "case": "comparison-b",
+      "model": "openai/gpt-oss-20b",
+      "variant": "unchanged-repeat",
+      "elapsed_ms": 546,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 311,
+        "completion_tokens": 210,
+        "total_tokens": 521
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "OBJECT"
+        },
+        {
+          "alias": "C2",
+          "decision": "OBJECT"
+        }
+      ]
+    },
+    {
+      "case": "comparison-b",
+      "model": "openai/gpt-oss-20b",
+      "variant": "presentation",
+      "elapsed_ms": 562,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 312,
+        "completion_tokens": 221,
+        "total_tokens": 533
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "SUPPORT"
+        },
+        {
+          "alias": "C2",
+          "decision": "SUPPORT"
+        }
+      ]
+    },
+    {
+      "case": "comparison-b",
+      "model": "qwen/qwen3.8-27b",
+      "variant": "baseline",
+      "elapsed_ms": 291,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 142,
+        "completion_tokens": 93,
+        "total_tokens": 235
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "OBJECT"
+        },
+        {
+          "alias": "C2",
+          "decision": "SUPPORT"
+        }
+      ]
+    },
+    {
+      "case": "comparison-b",
+      "model": "qwen/qwen3.8-27b",
+      "variant": "unchanged-repeat",
+      "elapsed_ms": 402,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 142,
+        "completion_tokens": 150,
+        "total_tokens": 292
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "OBJECT"
+        },
+        {
+          "alias": "C2",
+          "decision": "ABSTAIN"
+        }
+      ]
+    },
+    {
+      "case": "comparison-b",
+      "model": "qwen/qwen3.8-27b",
+      "variant": "presentation",
+      "elapsed_ms": 283,
+      "state": "COMPLETED",
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 144,
+        "completion_tokens": 88,
+        "total_tokens": 232
+      },
+      "assessments": [
+        {
+          "alias": "C1",
+          "decision": "OBJECT"
+        },
+        {
+          "alias": "C2",
+          "decision": "SUPPORT"
+        }
+      ]
+    }
+  ]
+}

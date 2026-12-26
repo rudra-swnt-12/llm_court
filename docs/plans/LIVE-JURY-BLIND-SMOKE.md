@@ -1,6 +1,8 @@
 # Blinded Jury smoke approval
 
-**State: plan only. Authorized spend: USD 0.**
+**State: completed. Actual expenditure: USD 0.**
+
+The approved run completed with 12 schema-valid responses and no retries. See the [live results and accounting](../research/LIVE-JURY-BOUNDARY-SMOKE-V2.md). The following is the original approved plan.
 
 This is a separate platform runner. It sends two hand-authored eligibility comparisons with anonymous candidate aliases, integer criterion and presentation field. The snippets and exact ordered payload hashes are built in. No private repository material, owner data, previous assessments, expected labels, tools or user identifiers are sent.
 
