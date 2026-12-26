@@ -302,3 +302,23 @@ def test_jury_blinding_duplicates_community_review_and_admissibility(tenants, mo
     assert bob.get(public + "/community").status_code == 404
     assert bob.post(public + "/jury", headers=origin, json=alice_vote).status_code == 404
     assert alice.get(owner + "/community").json()[0]["id"] == evidence.json()["id"]
+
+
+def test_calibration_history_and_cluster_deduplication_are_tenant_scoped(tenants):
+    from app.investigations.calibration import previous_profiles
+
+    alice, bob, engine, _ = tenants
+    assert sign_in(alice, "alice").status_code == sign_in(bob, "bob").status_code == 204
+    ids = []
+    for client in (alice, bob):
+        given = client.post(API + "/cases", headers={"Origin": BASE, "Idempotency-Key": "calibrate"},
+                            json={**CASE, "offline_deliberation": True})
+        assert given.status_code == 202
+        ids.append(given.json()["id"])
+    seal(alice, engine, ids[0])
+    with Session(engine) as db:
+        assert [profile.successes for profile in previous_profiles(db, FIRST)] == [1, 1]
+        assert [profile.successes for profile in previous_profiles(db, SECOND)] == [0, 0]
+    seal(bob, engine, ids[1])
+    with Session(engine) as db:
+        assert [profile.successes for profile in previous_profiles(db, SECOND)] == [1, 1]

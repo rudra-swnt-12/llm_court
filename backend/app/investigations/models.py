@@ -82,6 +82,7 @@ class TrialObservation(Base):
 class CalibrationObservation(Base):
     __tablename__ = "calibration_observations"
 
+    owner_id: Mapped[str] = mapped_column(ForeignKey("court_accounts.id", name="fk_calibration_owner"), primary_key=True)
     model_key: Mapped[str] = mapped_column(String(64), primary_key=True)
     cluster_key: Mapped[str] = mapped_column(String(64), primary_key=True)
     trial_id: Mapped[str] = mapped_column(ForeignKey("investigation_trials.id", ondelete="CASCADE"), index=True)
