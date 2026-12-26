@@ -9,7 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app.core.auth import require_owner
+from app.accounts.auth import Identity
+from app.accounts.models import LEGACY_OWNER
 from app.db.session import SessionLocal, get_db
 from app.investigations.advisory import LegacyAdviceConflict
 from app.investigations.contracts import (
@@ -44,9 +45,16 @@ from app.investigations.service import (
 )
 from app.investigations.trials import read_ledger
 
-router = APIRouter(prefix="/cases", dependencies=[Depends(require_owner)])
+router = APIRouter(prefix="/cases")
 Database = Annotated[Session, Depends(get_db)]
 IdempotencyKey = Annotated[str, Header(min_length=1, max_length=128, pattern="^[!-~]+$")]
+
+
+def owned_case(db: Session, case_id: UUID | str, owner_id: str) -> Investigation:
+    case = db.scalar(select(Investigation).where(Investigation.id == str(case_id), Investigation.owner_id == owner_id))
+    if case is None:
+        raise HTTPException(404, "Investigation not found.")
+    return case
 
 
 def serialize(case: Investigation) -> dict:
@@ -62,10 +70,11 @@ def serialize(case: Investigation) -> dict:
 def create_case(
     request: InvestigationRequest,
     db: Database,
+    identity: Identity,
     idempotency_key: IdempotencyKey,
 ):
     try:
-        return serialize(submit(db, request, idempotency_key))
+        return serialize(submit(db, request, idempotency_key, owner_id=identity.id))
     except IdempotencyConflict:
         raise HTTPException(409, "Idempotency key already belongs to another request.") from None
     except LegacyAdviceConflict as error:
@@ -73,7 +82,8 @@ def create_case(
 
 
 @router.post("/{case_id}/criteria/confirm", status_code=202)
-def confirm_criteria(case_id: UUID, db: Database):
+def confirm_criteria(case_id: UUID, db: Database, identity: Identity):
+    owned_case(db, case_id, identity.id)
     case = confirm(db, str(case_id))
     if case is None:
         raise HTTPException(404, "Investigation not found.")
@@ -81,9 +91,9 @@ def confirm_criteria(case_id: UUID, db: Database):
 
 
 @router.post("/{case_id}/appeals", status_code=202)
-def create_appeal(case_id: UUID, request: AppealRequest, db: Database, idempotency_key: IdempotencyKey):
+def create_appeal(case_id: UUID, request: AppealRequest, db: Database, identity: Identity, idempotency_key: IdempotencyKey):
     try:
-        appeal = open_appeal(db, str(case_id), request, idempotency_key)
+        appeal = open_appeal(db, str(case_id), request, idempotency_key, identity.id)
     except IdempotencyConflict:
         raise HTTPException(409, "Idempotency key already belongs to another request.") from None
     except LegacyAdviceConflict as error:
@@ -96,7 +106,8 @@ def create_appeal(case_id: UUID, request: AppealRequest, db: Database, idempoten
 
 
 @router.post("/{case_id}/control", status_code=202)
-def apply_control(case_id: UUID, request: TrialControl, db: Database):
+def apply_control(case_id: UUID, request: TrialControl, db: Database, identity: Identity):
+    owned_case(db, case_id, identity.id)
     try:
         case = control_trial(db, str(case_id), request.action)
     except InvalidTrialTransition as error:
@@ -107,14 +118,14 @@ def apply_control(case_id: UUID, request: TrialControl, db: Database):
 
 
 @router.get("/{case_id}/filings")
-def get_filings(case_id: UUID, db: Database) -> tuple[OwnerFiling, ...]:
-    if db.get(Investigation, str(case_id)) is None:
-        raise HTTPException(404, "Investigation not found.")
+def get_filings(case_id: UUID, db: Database, identity: Identity) -> tuple[OwnerFiling, ...]:
+    owned_case(db, case_id, identity.id)
     return list_filings(db, str(case_id))
 
 
 @router.post("/{case_id}/filings", status_code=201)
-def submit_filing(case_id: UUID, request: FilingRequest, db: Database, idempotency_key: IdempotencyKey) -> OwnerFiling:
+def submit_filing(case_id: UUID, request: FilingRequest, db: Database, identity: Identity, idempotency_key: IdempotencyKey) -> OwnerFiling:
+    owned_case(db, case_id, identity.id)
     try:
         filing = file_statement(db, str(case_id), request, idempotency_key)
     except FilingConflict as error:
@@ -125,7 +136,8 @@ def submit_filing(case_id: UUID, request: FilingRequest, db: Database, idempoten
 
 
 @router.post("/{case_id}/precedent/invalidate", status_code=201)
-def exclude_precedent(case_id: UUID, request: InvalidationRequest, db: Database) -> Invalidation:
+def exclude_precedent(case_id: UUID, request: InvalidationRequest, db: Database, identity: Identity) -> Invalidation:
+    owned_case(db, case_id, identity.id)
     try:
         exclusion = invalidate_precedent(db, str(case_id), request)
     except FilingConflict as error:
@@ -136,25 +148,23 @@ def exclude_precedent(case_id: UUID, request: InvalidationRequest, db: Database)
 
 
 @router.get("/{case_id}")
-def get_case(case_id: UUID, db: Database):
-    case = db.get(Investigation, str(case_id))
-    if case is None:
-        raise HTTPException(404, "Investigation not found.")
+def get_case(case_id: UUID, db: Database, identity: Identity):
+    case = owned_case(db, case_id, identity.id)
     return serialize(case)
 
 
 @router.get("/{case_id}/trial")
-def get_trial(case_id: UUID, db: Database) -> TrialLedger:
-    case = db.get(Investigation, str(case_id))
-    if case is None or (ledger := read_ledger(db, case)) is None:
+def get_trial(case_id: UUID, db: Database, identity: Identity) -> TrialLedger:
+    case = owned_case(db, case_id, identity.id)
+    if (ledger := read_ledger(db, case)) is None:
         raise HTTPException(404, "Confirmed trial not found.")
     return ledger
 
 
 @router.get("/{case_id}/export")
-def export_report(case_id: UUID, db: Database, response: Response) -> RedactedReport:
-    case = db.get(Investigation, str(case_id))
-    if case is None or case.state != "completed":
+def export_report(case_id: UUID, db: Database, identity: Identity, response: Response) -> RedactedReport:
+    case = owned_case(db, case_id, identity.id)
+    if case.state != "completed":
         raise HTTPException(404, "No sealed report is available.")
     ledger = read_ledger(db, case)
     response.headers["Cache-Control"] = "no-store"
@@ -166,10 +176,10 @@ def export_report(case_id: UUID, db: Database, response: Response) -> RedactedRe
 
 
 @router.get("/{case_id}/intelligence", response_model=InvestigationIntelligence)
-def get_intelligence(case_id: UUID, db: Database):
-    case = db.get(Investigation, str(case_id))
+def get_intelligence(case_id: UUID, db: Database, identity: Identity):
+    case = owned_case(db, case_id, identity.id)
     if (
-        case is None or case.state != "completed" or case.result is None or "route" not in case.result
+        case.state != "completed" or case.result is None or "route" not in case.result
         or (ledger := read_ledger(db, case)) is None
     ):
         raise HTTPException(404, "No sealed intelligence record is available.")
@@ -177,8 +187,8 @@ def get_intelligence(case_id: UUID, db: Database):
 
 
 @router.get("/{case_id}/graph")
-def get_graph(case_id: UUID, db: Database) -> TrialGraphView:
-    value = InvestigationIntelligence.model_validate(get_intelligence(case_id, db))
+def get_graph(case_id: UUID, db: Database, identity: Identity) -> TrialGraphView:
+    value = InvestigationIntelligence.model_validate(get_intelligence(case_id, db, identity))
     return project_graph(value, list_filings(db, str(case_id)))
 
 
@@ -195,10 +205,8 @@ def retained_events(db: Session, case_id: str, after: int) -> tuple[TrialEvent, 
 
 
 @router.get("/{case_id}/timeline")
-def get_timeline(case_id: UUID, db: Database, after: int = 0) -> tuple[TrialEvent, ...]:
-    case = db.get(Investigation, str(case_id))
-    if case is None:
-        raise HTTPException(404, "Investigation not found.")
+def get_timeline(case_id: UUID, db: Database, identity: Identity, after: int = 0) -> tuple[TrialEvent, ...]:
+    case = owned_case(db, case_id, identity.id)
     if not 0 <= after <= case.sequence:
         raise HTTPException(409, "Event cursor is outside this investigation.")
     return retained_events(db, str(case_id), after)
@@ -211,21 +219,21 @@ def retained_frames(db: Session, case_id: str, after: int) -> list[tuple[int, st
     ]
 
 
-def tail_snapshot(case_id: str, cursor: int) -> tuple[list[tuple[int, str]], bool]:
+def tail_snapshot(case_id: str, cursor: int, owner_id: str = LEGACY_OWNER) -> tuple[list[tuple[int, str]], bool]:
     with SessionLocal() as db:
         case = db.get(Investigation, case_id)
-        if case is None:
+        if case is None or case.owner_id != owner_id:
             return [], True
         events = retained_frames(db, case_id, cursor)
         exhausted = len(events) < 128
         return events, exhausted and case.state in {"completed", "failed", "cancelled", "paused"}
 
 
-async def follow_case(request: Request, case_id: str, after: int):
+async def follow_case(request: Request, case_id: str, after: int, owner_id: str):
     deadline = monotonic() + 20
     cursor = after
     while monotonic() < deadline and not await request.is_disconnected():
-        frames, complete = await run_in_threadpool(tail_snapshot, case_id, cursor)
+        frames, complete = await run_in_threadpool(tail_snapshot, case_id, cursor, owner_id)
         for cursor, frame in frames:
             yield frame
         if complete:
@@ -240,16 +248,15 @@ def stream_events(
     case_id: UUID,
     request: Request,
     db: Database,
+    identity: Identity,
     last_event_id: Annotated[int, Header(ge=0)] = 0,
     follow: bool = False,
 ):
-    case = db.get(Investigation, str(case_id))
-    if case is None:
-        raise HTTPException(404, "Investigation not found.")
+    case = owned_case(db, case_id, identity.id)
     if last_event_id > case.sequence:
         raise HTTPException(409, "Event cursor is ahead of this investigation.")
     frames = (
-        follow_case(request, str(case_id), last_event_id) if follow
+        follow_case(request, str(case_id), last_event_id, identity.id) if follow
         else iter(frame for _, frame in retained_frames(db, str(case_id), last_event_id))
     )
     return StreamingResponse(

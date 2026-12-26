@@ -9,6 +9,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.accounts.models import LEGACY_OWNER
 from app.db.base import Base
 
 structured = JSON().with_variant(JSONB(), "postgresql")
@@ -16,11 +17,18 @@ structured = JSON().with_variant(JSONB(), "postgresql")
 
 class Investigation(Base):
     __tablename__ = "investigations"
-    __table_args__ = (UniqueConstraint("supersedes_id", name="uq_investigation_supersedes"),)
+    __table_args__ = (
+        UniqueConstraint("supersedes_id", name="uq_investigation_supersedes"),
+        UniqueConstraint("owner_id", "idempotency_key", name="uq_investigation_owner_key"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     supersedes_id: Mapped[str | None] = mapped_column(ForeignKey("investigations.id"))
-    idempotency_key: Mapped[str] = mapped_column(String(128), unique=True)
+    owner_id: Mapped[str] = mapped_column(
+        ForeignKey("court_accounts.id", name="fk_investigation_owner"), index=True,
+        default=LEGACY_OWNER, server_default=LEGACY_OWNER,
+    )
+    idempotency_key: Mapped[str] = mapped_column(String(128))
     request_hash: Mapped[str] = mapped_column(String(64))
     request: Mapped[dict] = mapped_column(structured)
     state: Mapped[str] = mapped_column(String(32), index=True)

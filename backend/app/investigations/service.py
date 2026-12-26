@@ -8,9 +8,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from uuid_utils import uuid7
 
+from app.accounts.models import LEGACY_OWNER
 from app.court.lex import Precedent
 from app.court.reliability import ReliabilitySnapshot
-from app.investigations.advisory import LegacyAdvice, matching_advice
+from app.investigations.advisory import (
+    LegacyAdvice,
+    LegacyAdviceConflict,
+    matching_advice,
+)
 from app.investigations.agent_graph import GraphInputs, run_graph
 from app.investigations.calibration import record_labels
 from app.investigations.contracts import (
@@ -65,6 +70,7 @@ def submit(
     request: InvestigationRequest,
     key: str,
     *,
+    owner_id: str = LEGACY_OWNER,
     supersedes_id: str | None = None,
     appeal_reason: str | None = None,
     appeal_category: str = "corrected_criterion",
@@ -72,6 +78,8 @@ def submit(
 ) -> Investigation:
     payload = request.model_dump(mode="json")
     if request.legacy_case_id is not None:
+        if owner_id != LEGACY_OWNER:
+            raise LegacyAdviceConflict("Legacy advice is unavailable for this account.")
         payload["legacy_advice"] = matching_advice(db, request.legacy_case_id, request.candidates[0]).model_dump(
             mode="json",
         )
@@ -93,7 +101,7 @@ def submit(
             payload["appeal"].update({"category": appeal_category, "target_id": appeal_target})
     digest = sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
     case = Investigation(
-        id=str(uuid7()), supersedes_id=supersedes_id, idempotency_key=key, request_hash=digest, request=payload,
+        id=str(uuid7()), owner_id=owner_id, supersedes_id=supersedes_id, idempotency_key=key, request_hash=digest, request=payload,
         state=State.AWAITING_CONFIRMATION, sequence=1, claim_epoch=0,
     )
     try:
@@ -106,7 +114,7 @@ def submit(
         db.commit()
     except IntegrityError:
         db.rollback()
-        existing = db.scalar(select(Investigation).where(Investigation.idempotency_key == key))
+        existing = db.scalar(select(Investigation).where(Investigation.owner_id == owner_id, Investigation.idempotency_key == key))
         if existing is None:
             if supersedes_id is not None and db.scalar(
                 select(Investigation.id).where(Investigation.supersedes_id == supersedes_id)
@@ -119,9 +127,9 @@ def submit(
     return case
 
 
-def open_appeal(db: Session, case_id: str, data: AppealRequest, key: str) -> Investigation | None:
+def open_appeal(db: Session, case_id: str, data: AppealRequest, key: str, owner_id: str = LEGACY_OWNER) -> Investigation | None:
     previous = db.get(Investigation, case_id)
-    if previous is None:
+    if previous is None or previous.owner_id != owner_id:
         return None
     if previous.state != State.COMPLETED or previous.supersedes_id is not None:
         raise AppealConflict("Request a single appeal from the completed original case.")
@@ -151,7 +159,7 @@ def open_appeal(db: Session, case_id: str, data: AppealRequest, key: str) -> Inv
         if filing is None or filing.case_id != case_id or filing.payload["kind"] != "objection":
             raise AppealConflict("The objection is not part of the prior trial.")
     return submit(
-        db, InvestigationRequest.model_validate(payload), key, supersedes_id=previous.id, appeal_reason=data.reason,
+        db, InvestigationRequest.model_validate(payload), key, owner_id=owner_id, supersedes_id=previous.id, appeal_reason=data.reason,
         appeal_category=data.category, appeal_target=data.target_id,
     )
 

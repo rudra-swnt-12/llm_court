@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 
-from app.core.auth import require_owner
+from app.accounts.auth import require_account
 from app.verification.repository import MAX_ARCHIVE_BYTES, ArchiveRejected, inspect_zip
 
-router = APIRouter(dependencies=[Depends(require_owner)])
+router = APIRouter(dependencies=[Depends(require_account)])
 
 
 @router.post("/repositories/inspect")

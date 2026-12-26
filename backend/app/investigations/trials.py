@@ -88,7 +88,9 @@ def read_ledger(db: Session, case: Investigation) -> TrialLedger | None:
 
 def eligible_precedents(db: Session, scope: TrialEnvelope) -> tuple[Precedent, ...]:
     """Read independently published bounded observations, never legacy case text."""
+    owner = select(Investigation.owner_id).where(Investigation.id == scope.case_id).scalar_subquery()
     replaced = select(Investigation.supersedes_id).where(
+        Investigation.owner_id == owner,
         Investigation.supersedes_id.is_not(None), Investigation.state == "completed",
     )
     rows = db.execute(
@@ -97,7 +99,7 @@ def eligible_precedents(db: Session, scope: TrialEnvelope) -> tuple[Precedent, .
         .join(Investigation, InvestigationTrial.case_id == Investigation.id)
         .join(TrialRevision, (TrialObservation.trial_id == TrialRevision.trial_id)
               & (TrialObservation.revision_id == TrialRevision.id))
-        .where(Investigation.state == "completed", InvestigationTrial.case_id != scope.case_id)
+        .where(Investigation.owner_id == owner, Investigation.state == "completed", InvestigationTrial.case_id != scope.case_id)
         .where(InvestigationTrial.case_id.not_in(replaced))
         .where(~select(PrecedentExclusion.trial_id).where(
             PrecedentExclusion.trial_id == TrialObservation.trial_id,

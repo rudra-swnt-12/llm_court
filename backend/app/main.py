@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.accounts.auth import router as account_router
 from app.api.v1.endpoints import cases, investigations, repository, research
 from app.core.auth import router as session_router
 from app.core.config import settings
@@ -17,6 +18,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "Last-Event-ID"],
 )
 
+app.include_router(account_router, prefix=settings.API_V1_STR, tags=["Accounts"])
 app.include_router(session_router, prefix=settings.API_V1_STR, tags=["Owner session"])
 app.include_router(cases.router, prefix=settings.API_V1_STR, tags=["Cases"])
 app.include_router(investigations.router, prefix=settings.API_V1_STR, tags=["Investigations"])

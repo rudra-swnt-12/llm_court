@@ -7,6 +7,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     GROQ_API_KEY: SecretStr | None = None
     OWNER_TOKEN: SecretStr | None = None
+    SUPABASE_URL: str | None = None
+    SUPABASE_PUBLISHABLE_KEY: SecretStr | None = None
+    ENABLE_ACCOUNT_REGISTRATION: bool = False
+    BYOK_ENCRYPTION_KEY: SecretStr | None = None
     DATABASE_URL: str = "postgresql://judge:gavel@127.0.0.1:5432/llm_court"
     CORS_ORIGINS: list[str] = []
     ENABLE_IMAGE_ANALYSIS: bool = False

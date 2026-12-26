@@ -1,0 +1,137 @@
+from uuid import uuid4
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.accounts import auth
+from app.accounts.models import AccountSession
+from app.core.config import settings
+from app.db.base import Base
+from app.db.session import get_db
+from app.investigations.contracts import InvestigationRequest
+from app.investigations.service import acquire, complete, verify_request
+from app.investigations.trials import eligible_precedents
+from app.main import app
+from app.verification.record_demo import CRITERION, REVISIONS
+
+BASE = "https://court.example"
+API = "/api/v1"
+FIRST = str(uuid4())
+SECOND = str(uuid4())
+CASE = {"mode": "AUDIT", "criterion": CRITERION.model_dump(mode="json"), "candidates": [REVISIONS[0][1]]}
+
+
+@pytest.fixture
+def tenants(monkeypatch):
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+
+    def database():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = database
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://auth.example")
+    monkeypatch.setattr(settings, "SUPABASE_PUBLISHABLE_KEY", SecretStr("stub-publishable"))
+    monkeypatch.setattr(settings, "ENABLE_ACCOUNT_REGISTRATION", False)
+    monkeypatch.setattr(auth, "attempts", {})
+    traffic = []
+
+    def provider(request):
+        traffic.append(request)
+        assert request.url.host == "auth.example"
+        if request.url.path.endswith("/signup"):
+            return httpx.Response(200, json={})
+        if request.url.path.endswith("/token"):
+            index = FIRST if b"alice@" in request.content else SECOND
+            return httpx.Response(200, json={"access_token": index, "refresh_token": "never-store"})
+        return httpx.Response(200, json={
+            "id": request.headers["Authorization"].removeprefix("Bearer "),
+            "role": "authenticated", "email_confirmed_at": "2026-01-01",
+        })
+
+    http_client = httpx.Client
+    monkeypatch.setattr(auth, "httpx", type("Provider", (), {
+        "Client": staticmethod(lambda **kw: http_client(transport=httpx.MockTransport(provider), **kw)),
+        "HTTPError": httpx.HTTPError,
+    }))
+    try:
+        with TestClient(app, base_url=BASE) as alice, TestClient(app, base_url=BASE) as bob:
+            yield alice, bob, engine, traffic
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
+
+
+def sign_in(client, name):
+    return client.post(API + "/account/login", headers={"Origin": BASE},
+                       json={"email": f"{name}@example.com", "password": "test-only-password"})
+
+
+def create(client):
+    response = client.post(API + "/cases", headers={"Origin": BASE, "Idempotency-Key": "same-key"}, json=CASE)
+    assert response.status_code == 202, response.text
+    return response.json()["id"]
+
+
+def seal(client, engine, case_id):
+    assert client.post(f"{API}/cases/{case_id}/criteria/confirm", headers={"Origin": BASE}).status_code == 202
+    with Session(engine) as db:
+        claim = acquire(db, 1)
+        assert claim is not None
+        assert claim.case_id == case_id
+        assert complete(db, claim, 2, verify_request(InvestigationRequest.model_validate(claim.request), claim.trial))
+        return claim.trial
+
+
+def test_registration_gate_session_origin_and_revocation(tenants, monkeypatch):
+    alice, bob, engine, traffic = tenants
+    url = API + "/account/register"
+    body = {"email": "alice@example.com", "password": "test-only-password"}
+    assert alice.post(url, headers={"Origin": BASE}, json=body).status_code == 403
+    assert not traffic
+    monkeypatch.setattr(settings, "ENABLE_ACCOUNT_REGISTRATION", True)
+    assert alice.post(url, headers={"Origin": BASE}, json=body).status_code == 202
+    response = sign_in(alice, "alice")
+    assert response.status_code == 204
+    cookie = alice.cookies.get(auth.COOKIE)
+    header = next(item for item in response.headers.get_list("set-cookie") if item.startswith(auth.COOKIE))
+    assert "HttpOnly" in header and "Secure" in header and "SameSite=strict" in header
+    assert "never-store" not in header
+    with Session(engine) as db:
+        assert db.scalar(select(AccountSession.digest)) == auth.session_digest(cookie)
+    assert alice.put(API + "/account", headers={"Origin": "https://elsewhere.example"}, json={}).status_code == 403
+    assert alice.put(API + "/account", headers={"Origin": BASE}, json={"username": "alice"}).json()["username"] == "alice"
+    assert bob.get(API + "/account").status_code == 401
+    assert alice.delete(API + "/account/session", headers={"Origin": BASE}).status_code == 204
+    bob.cookies.set(auth.COOKIE, cookie)
+    assert bob.get(API + "/account").status_code == 401
+
+
+def test_tenant_case_actions_and_precedent_isolation(tenants, monkeypatch):
+    alice, bob, engine, _ = tenants
+    assert sign_in(alice, "alice").status_code == sign_in(bob, "bob").status_code == 204
+    alice_case, bob_case = create(alice), create(bob)
+    assert alice_case != bob_case
+    assert create(alice) == alice_case
+    seal(alice, engine, alice_case)
+    for path in ("", "/trial", "/timeline", "/events?follow=true", "/export", "/graph", "/intelligence", "/filings"):
+        assert bob.get(f"{API}/cases/{alice_case}{path}").status_code == 404
+    for path, data in (
+        ("criteria/confirm", None), ("control", {"action": "pause"}),
+        ("appeals", {"category": "corrected_criterion", "inclusive_upper": 17, "reason": "new limit"}),
+    ):
+        response = bob.post(f"{API}/cases/{alice_case}/{path}", headers={"Origin": BASE, "Idempotency-Key": "denied"}, json=data)
+        assert response.status_code == 404, response.text
+    bob_trial = seal(bob, engine, bob_case)
+    with Session(engine) as db:
+        assert eligible_precedents(db, bob_trial) == ()
+
+    monkeypatch.setattr(settings, "OWNER_TOKEN", SecretStr("test-admin"))
+    with TestClient(app, base_url=BASE) as guest:
+        assert guest.get(f"{API}/cases/{alice_case}", headers={"Authorization": "Bearer test-admin"}).status_code == 404

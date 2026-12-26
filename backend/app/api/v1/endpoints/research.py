@@ -3,10 +3,10 @@ from functools import lru_cache
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from app.core.auth import require_owner
+from app.accounts.auth import require_account
 from app.research.experiment import evaluate
 
-router = APIRouter(prefix="/research", dependencies=[Depends(require_owner)])
+router = APIRouter(prefix="/research", dependencies=[Depends(require_account)])
 
 
 class ArmSummary(BaseModel):
