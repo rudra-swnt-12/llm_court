@@ -57,3 +57,7 @@ htmlcov/
 # Local database data volume mapped in docker-compose
 postgres_data/
 pgdata/
+# Frontend dependencies and test output
+node_modules/
+test-results/
+playwright-report/
