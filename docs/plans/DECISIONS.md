@@ -33,3 +33,11 @@
 - 2026-12-26 · Filings are append-only owner statements. They never rewrite a sealed verdict. Evidence and objection review appeals create a new linked trial. Invalidations suppress future precedence without modifying original evidence.
 - 2026-12-26 · Current remote readiness is an isolated, sanitized smoke with one compatible provider and two families. Require an approval digest, verified free-tier attestation and a new run ID. Unknown transport usage conservatively retains its reservation.
 - 2026-12-26 · Keep research v1 reproducible. Research v2 grows the synthetic holdout and quarantines ablations to the offline runner. Ordinary owner graphs retain mandatory policy and evidence gates.
+
+## Limited community extension
+
+- 2026-12-26 — Keep Supabase Auth separate from the existing application database. Verify account identity via the configured Auth service and issue revocable application sessions. Bind all private data authorization to the database account.
+- 2026-12-26 — Bind historical investigations to the reserved legacy account and require an owner-approved projection for public reads. Public snapshots never become another account's precedent input.
+- 2026-12-26 — Separate public advisory contributions from authoritative verification and sealed results. Preserve a verified provenance link when a proposed witness matches a fresh bounded check and a sealed observation.
+- 2026-12-26 — Use PostgreSQL default-deny RLS for direct non-owner connections. The trusted application database role retains table ownership and uses explicit endpoint- and case-level authorization.
+- 2026-12-26 — Keep the original predicate verifier available for frozen protocols and active historical scopes. Opt-in membership verification uses its own versioned identifier.

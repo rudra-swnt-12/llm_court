@@ -189,7 +189,11 @@ def publish_case(owner, case_id, **fields):
 def test_publication_requires_preview_redacts_and_revokes(tenants):
     alice, bob, engine, _ = tenants
     assert sign_in(alice, "alice").status_code == 204
-    case_id = create(alice)
+    source = "# Source shared only if the owner confirms it.\n" + CASE["candidates"][0]
+    submitted = alice.post(API + "/cases", headers={"Origin": BASE, "Idempotency-Key": "redaction-case"},
+                           json={**CASE, "source_path": "private-repository/eligibility.py", "candidates": [source]})
+    assert submitted.status_code == 202
+    case_id = submitted.json()["id"]
     value = seal(alice, engine, case_id)
     path = f"{API}/public-cases/{case_id}"
     with TestClient(app, base_url=BASE) as guest:
@@ -206,6 +210,11 @@ def test_publication_requires_preview_redacts_and_revokes(tenants):
         assert len(guest.get(API + "/public-cases?q=boundary&mode=AUDIT&verdict=GUILTY_REVISION_REQUIRED").json()) == 1
         assert guest.get(API + "/public-cases?verdict=ACQUITTED").json() == []
         assert snapshot["revisions"][0]["source"] is None
+        assert "private-repository" not in guest.get(path).text
+        assert "Source shared only" not in guest.get(path).text
+        with_source = publish_case(alice, case_id, include_source=True)
+        assert with_source["revisions"][0]["source"] == source
+        assert "private-repository" not in guest.get(path).text
         assert snapshot["graph"]["trial_id"] == value.id
         for forbidden in ("supersedes_id", "source_path", "legacy_advice", "deliberation", "hidden", "owner_id"):
             assert forbidden not in guest.get(path).text

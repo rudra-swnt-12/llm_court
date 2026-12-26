@@ -95,3 +95,7 @@ uv run --offline --frozen python -m app.research.live_smoke
 ```
 
 The smoke command above prints the plan and cannot contact a provider. The [smoke proposal](docs/plans/M11-LIVE-READINESS-SMOKE.md) specifies the exact approval and zero-spend conditions. The owner worker continues to use offline assessments and disabled runtime isolation.
+
+### Limited multi-user extension
+
+Keep `VITE_ENABLE_OWNER_UI=true` when building the connected interface. The offline replay works without the API. Accounts and public case capabilities use the same FastAPI and PostgreSQL services. See the [delivery report](docs/plans/LIMITED-EXTENSION-DELIVERY.md) for local validation and [Supabase setup](docs/plans/SUPABASE-SETUP.md) and [Groq configuration](docs/plans/GROQ-EXTENSION-SETUP.md) for the separate external setup.

@@ -9,7 +9,9 @@ Give authenticated users private case workspaces and let them explicitly publish
 - [x] Verified the clean branch at the accepted `8638f94` checkpoint.
 - [x] Checked Supabase compatibility and selected the existing SQLAlchemy PostgreSQL database with Supabase as the identity provider.
 - [x] Added revocable application sessions and tenant-scoped case and precedent access.
-- [ ] Validate credential isolation, publication, community actions and browser workflows.
+- [x] Validated credential isolation, publication and community behavior with mocked providers.
+- [x] Validated the additive migration of a seeded verdict and PostgreSQL default-deny RLS.
+- [x] Verified the functional browser flows against the local database, API and worker.
 
 ## Discoveries
 
@@ -23,7 +25,7 @@ The legacy owner cookie represented one shared identity. The SQLA worker and leg
 
 ## Outcomes
 
-The eventual report will list validated scope, migration evidence and external setup.
+See the [extension delivery report](LIMITED-EXTENSION-DELIVERY.md) for local evidence and external setup.
 
 ## Orientation and plan
 

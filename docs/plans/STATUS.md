@@ -1,21 +1,25 @@
 # Implementation status
 
-Validated baseline `c40e6a4` remains an ancestor of the local `development/intelligence-upgrade` branch. This readiness phase advances the backend, functional inspection and local research. The published branch was left at the accepted baseline for this phase. No inference, runtime sandbox, spend, push, deployment or comprehensive visual redesign occurred.
+## Limited extension update
+
+The accepted readiness checkpoint is `8638f94`. The limited extension adds private user workspaces and case-level public participation. The table records the full roadmap, with cumulative status and remaining work.
+
+Validated baseline `c40e6a4` remains an ancestor of the local `development/intelligence-upgrade` branch. This readiness phase advances the backend, functional inspection and local research. The published branch was left at the accepted baseline for this phase. The readiness phase made no provider calls, used no runtime sandbox, incurred no spend and stopped before visual redesign.
 
 | Milestone | Current status | Evidence and remaining acceptance gate |
 |---|---|---|
-| M0 | Partially implemented | The prior specs and 137-item matrix remain, with a readiness audit, reproducible checks and local commits. Hosted CI validation remains open. |
+| M0 | Locally validated subset | The original 137-item matrix and 18 extension requirements now document the validation coverage. Hosted CI remains open. |
 | M1 | Partially implemented | Preserved legacy advisory graph and retained drafts. Saved advice can attach to exact source with no verdict authority. Live legacy behavior and license confirmation remain open. |
-| M2 | Locally validated subset | Persistent LangGraph node checkpoints, criterion sets and shared event records. PostgreSQL migration and two-process intermediate recovery verified. Distributed production workers and arbitrary stage timeouts remain open. |
-| M3 | Mock-validated remote readiness | Versioned provider/model registry, explicit disclosure hashes, scoped persistent reservations, settlement, quota states, cache isolation and bounded transport. Twelve-call smoke verified with mock HTTP only. Real provider behavior and account caps require approval. |
-| M4 | Offline-validated subset | Additional confirmed criteria, trusted AST paths and bounded branching/chained predicates, independent repair and fail-closed behavior. Full Python analysis and remote sandbox tests remain open. |
-| M5 | Locally validated subset | Static replay shares a typed event envelope and ordered projection with the owner timeline. Existing browser workflows passed. Dedicated replay workspace and broader demo collection remain open. |
-| M6 | Offline-validated subset | Expanded conjunctive-criteria ontology and inferred relationships, eligible precedent retrieval and explicit exclusion of invalidated or superseded records. Broader vocabulary, live index and arbitrary repository semantic parsing remain open. |
-| M7 | Offline-validated subset | Grounded arguments and sealed verdicts, durable owner objections and counterarguments, and new evidence/objection appeal categories. Formal incorporation of owner findings into broader policy grounding remains open. |
-| M8 | Offline and mock-validated | Synthetic blinded profile and calibration remain offline. Exact separate live-smoke charter and paired matching verified using mocked responses. No live model sensitivity or reliability claim. |
-| M9 | Locally validated subset | Typed owner LangGraph routing for Summary, Standard, High Court and Custom. Explicit selection and skip reasons, checkpoints per executed graph node and stable inspectable graph identities. Legacy AI graph remains a compatibility route. |
-| M10 | Functional data foundation only | OpenAPI-typed provisional owner controls, shared timeline, and execution, knowledge, argument, revision and filing views. Stage 9 visual redesign awaits separate approval. |
+| M2 | Locally validated subset | Trial, event and checkpoint contracts now carry ownership through case isolation and tenant-scoped history. PostgreSQL migrated the legacy owner records. Hosted scale and retention remain open. |
+| M3 | Locally validated subset | Encrypted, isolated BYOK settings, zero-token consent-gated metadata checks, and the existing disabled inference gateway. Per-user live inference and real account verification require approval. |
+| M4 | Locally validated subset | Versioned bounded AST membership and independent community counterexample checks with ledger provenance. General Python analysis and execution isolation remain open. |
+| M5 | Locally validated subset | Owner-confirmed public snapshots with replay, graphs and export. Withdrawal removes public access. A fuller replay workspace and hosted cache validation remain open. |
+| M6 | Locally validated subset | Ontology and precedence remain scoped. Retrieval now enforces case owner isolation and excludes superseded records. Broader ontology and repository parsing remain open. |
+| M7 | Locally validated subset | Human Jury, structured objections, proposed evidence, owner reviews, moderation and linked retrials. Contributions remain advisory. Broader policy grounding remains open. |
+| M8 | Locally validated subset | Independent case/revision/question/round Human Jury and sealed synthetic Jury remain separate. Live model calibration and larger blinded experiments remain open. |
+| M9 | Locally validated subset | Preserved typed agent routing, checkpoints and four profiles. Case-level graph navigation exposes logged community relationships within the publication boundary. |
+| M10 | Locally validated subset | Functional account, personal/public registry, publication, graph and community controls. Stage 9 design remains deferred. |
 | M11 | Offline-validated subset | Preserved v1 and added v2 with 12 held-out fixtures, baselines, ablations and separate verification/advisory/repair/overhead metrics. Real pilot, larger blinded/independently labelled benchmark and matched paid-token comparisons remain open. |
-| M12 | Partially implemented | Preserved secure owner sessions and redaction. Added scoped provider controls and a remote isolation checklist. Production hosting, sandbox authorization, retention policy and release governance remain open. |
+| M12 | Locally validated subset | Supabase Auth integration verified with a mock provider, revocable sessions, tenant routes and PostgreSQL RLS. Hosted Auth, account recovery, global production rate limiting, isolation execution and operation remain open. |
 
 Read the [audited baseline](INTELLIGENCE-BASELINE.md), [approved continuation plan](INTELLIGENCE-UPGRADE.md), [updated traceability](TRACEABILITY.md) and [exact smoke proposal](M11-LIVE-READINESS-SMOKE.md). The initial plan’s approval gate has been satisfied for Stages 1–8. Stage 9 and external actions still have separate gates.
