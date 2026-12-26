@@ -88,6 +88,13 @@ def test_owner_audit_preserves_code_and_recovers_events(database, monkeypatch):
             assert ledger["revisions"][0]["source"] == REVISIONS[0][1]
             assert ledger["evidence"][0]["criterion_digest"] == claim.trial.criterion.digest
             assert "ledger" not in response["result"]
+            exported = client.get(f"{url}/export", headers=headers)
+            assert exported.status_code == 200
+            assert exported.headers["Cache-Control"] == "no-store"
+            payload = exported.json()
+            assert payload["criterion_version"] == 1
+            assert "source" not in payload["revisions"][0]
+            assert "legacy_advice" not in payload
             events = client.get(f"{url}/events", headers={**headers, "Last-Event-ID": "2"})
             assert events.status_code == 200
             assert events.text.count("id: ") == 2
@@ -162,3 +169,88 @@ def test_appeal_rechecks_new_criterion_and_keeps_original(database):
     second = verify_request(InvestigationRequest.model_validate(payload))
     assert first["candidates"][0]["outcome"] == "GUILTY_REVISION_REQUIRED"
     assert second["candidates"][0]["outcome"] == "ACQUITTED"
+
+
+def test_offline_assessment_profiles_are_frozen_and_cluster_labels_are_deduplicated(database):
+    from app.investigations.calibration import previous_profiles
+    from app.investigations.trials import eligible_precedents
+
+    request = audit_request().model_copy(update={"offline_deliberation": True})
+    prior_id = None
+    for index, key in enumerate(("first-assessment", "correlated-assessment")):
+        case = submit(database, request, key)
+        confirm(database, case.id)
+        claim = acquire(database, index * 2 + 1)
+        assert claim is not None
+        profiles = previous_profiles(database)
+        assert [profile.successes for profile in profiles] == [index, index]
+        precedents = eligible_precedents(database, claim.trial)
+        result = verify_request(request, claim.trial, precedents, profiles)
+        assert [profile["successes"] for profile in result["deliberation"]["profiles"]] == [index, index]
+        if prior_id:
+            assert result["knowledge"]["precedents"][0]["case_id"] == prior_id
+        assert complete(database, claim, index * 2 + 2, result)
+        prior_id = case.id
+    assert [profile.successes for profile in previous_profiles(database)] == [1, 1]
+
+
+def test_prepared_checkpoint_can_publish_after_worker_disappears(database):
+    from app.investigations.service import prepare_completion, prepared_result
+
+    case = submit(database, audit_request(), "checkpoint")
+    confirm(database, case.id)
+    original = acquire(database, 1)
+    assert original is not None
+    result = verify_request(audit_request(), original.trial)
+    assert prepare_completion(database, original, 2, result)
+    reclaimed = acquire(database, 1 + LEASE_SECONDS)
+    assert reclaimed is not None and reclaimed.trial == original.trial
+    assert not prepare_completion(database, original, 2 + LEASE_SECONDS, {"mismatched": True})
+    assert prepared_result(database, reclaimed) == result
+    assert complete(database, reclaimed, 2 + LEASE_SECONDS, result)
+    assert prepared_result(database, reclaimed) is None
+
+
+def test_owner_control_fences_running_work_and_retains_history(database):
+    from app.investigations.contracts import TrialAction
+    from app.investigations.service import control_trial
+
+    case = submit(database, audit_request(), "controlled")
+    confirm(database, case.id)
+    original = acquire(database, 1)
+    assert original is not None
+    paused = control_trial(database, case.id, TrialAction.PAUSE)
+    assert paused is not None and paused.state == "paused"
+    assert not complete(database, original, 2, verify_request(audit_request(), original.trial))
+    assert acquire(database, 3) is None
+    resumed = control_trial(database, case.id, TrialAction.RESUME)
+    assert resumed is not None and resumed.state == "queued"
+    next_claim = acquire(database, 4)
+    assert next_claim is not None and next_claim.epoch > original.epoch
+    cancelled = control_trial(database, case.id, TrialAction.CANCEL)
+    assert cancelled is not None and cancelled.state == "cancelled"
+    assert not complete(database, next_claim, 5, verify_request(audit_request(), next_claim.trial))
+
+
+def test_legacy_advice_is_bound_to_the_same_source_and_never_sets_verdict(database):
+    from app.db.models.case import Case
+    from app.investigations.advisory import LegacyAdvice, LegacyAdviceConflict
+    from app.investigations.contracts import request_from_snapshot
+
+    legacy = Case(
+        query="Check eligibility", solution=REVISIONS[0][1], status="completed",
+        advisory_summary="The model supported this draft.", rounds=2,
+    )
+    database.add(legacy)
+    database.commit()
+    trial_request = audit_request().model_copy(update={"legacy_case_id": legacy.id})
+    case = submit(database, trial_request, "legacy-attached")
+    confirm(database, case.id)
+    claim = acquire(database, 1)
+    assert claim is not None
+    snapshot = LegacyAdvice.model_validate(claim.request["legacy_advice"])
+    outcome = verify_request(request_from_snapshot(claim.request), claim.trial, legacy_advice=snapshot)
+    assert outcome["candidates"][0]["outcome"] == "GUILTY_REVISION_REQUIRED"
+    assert outcome["legacy_advice"]["authority"] == "ADVISORY_ONLY"
+    with pytest.raises(LegacyAdviceConflict):
+        submit(database, trial_request.model_copy(update={"candidates": (REVISIONS[1][1],)}), "legacy-mismatch")

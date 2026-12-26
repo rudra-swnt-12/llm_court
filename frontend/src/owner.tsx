@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { IntelligencePanel, OfflineResearchSummary } from './intelligence'
 
 type Mode = 'GENERATE' | 'AUDIT' | 'REPAIR' | 'COMPARE' | 'POLICY_REVIEW'
-type CaseState = 'awaiting_confirmation' | 'queued' | 'running' | 'completed' | 'failed'
+type CaseState = 'awaiting_confirmation' | 'queued' | 'running' | 'completed' | 'failed' | 'paused' | 'cancelled'
 type Criterion = { function: string; first_input: number; last_input: number; inclusive_upper: number }
 type Gate = { id: string; label: string; status: string; evidence_ids: string[] }
 type Observation = { input: number; expected: boolean; observed: boolean }
@@ -46,12 +47,14 @@ const stateLabels: Record<CaseState, string> = {
   running: 'Verification in progress',
   completed: 'Verification completed',
   failed: 'Verification failed',
+  paused: 'Investigation paused',
+  cancelled: 'Investigation cancelled',
 }
 
-async function requestCase(token: string, path = '', init?: RequestInit) {
+async function requestCase(path = '', init?: RequestInit) {
   const response = await fetch(`/api/v1/cases${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...init?.headers },
+    headers: { 'Content-Type': 'application/json', ...init?.headers },
   })
   if (!response.ok) {
     const error: { detail?: unknown } = await response.json().catch(() => ({}))
@@ -102,6 +105,9 @@ function exportReport(investigation: Investigation) {
 
 export function OwnerInvestigation() {
   const [token, setToken] = useState('')
+  const [session, setSession] = useState(false)
+  const [offlineDeliberation, setOfflineDeliberation] = useState(false)
+  const [extendedPredicate, setExtendedPredicate] = useState(false)
   const [mode, setMode] = useState<Mode>('AUDIT')
   const [repository, setRepository] = useState<RepositoryInventory | null>(null)
   const [selectedFile, setSelectedFile] = useState<RepositoryFile | null>(null)
@@ -122,7 +128,7 @@ export function OwnerInvestigation() {
     let failures = 0
     async function poll() {
       try {
-        const result = await requestCase(token, `/${id}`, { signal: controller.signal })
+        const result = await requestCase(`/${id}`, { signal: controller.signal })
         if (controller.signal.aborted) return
         setInvestigation(result)
         setError('')
@@ -140,7 +146,18 @@ export function OwnerInvestigation() {
       controller.abort()
       window.clearTimeout(next)
     }
-  }, [id, state, token])
+  }, [id, state])
+
+  async function ensureSession() {
+    if (session) return
+    const response = await fetch('/api/v1/session', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!response.ok) throw new Error('Could not start an owner session. Check the token and browser origin.')
+    setSession(true)
+    setToken('')
+  }
 
   async function inspectRepository(file: File | undefined) {
     if (!file) return
@@ -149,9 +166,10 @@ export function OwnerInvestigation() {
     setSelectedFile(null)
     setRepository(null)
     try {
+      await ensureSession()
       const result = await fetch('/api/v1/repositories/inspect', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/zip' },
+        headers: { 'Content-Type': 'application/zip' },
         body: file,
       })
       if (!result.ok) {
@@ -183,13 +201,18 @@ export function OwnerInvestigation() {
       ],
       ...(mode !== 'GENERATE' && selectedFile && candidate === selectedFile.source ? { source_path: selectedFile.path } : {}),
       ...(mode === 'POLICY_REVIEW' ? { policy_version: 'boundary-function/v1' } : {}),
+      ...(offlineDeliberation && mode !== 'POLICY_REVIEW' ? { offline_deliberation: true } : {}),
+      ...(extendedPredicate && mode !== 'POLICY_REVIEW' ? { verifier_profile: 'predicate' } : {}),
+      ...((mode === 'AUDIT' || mode === 'REPAIR') && data.get('legacyCase')
+        ? { legacy_case_id: Number(data.get('legacyCase')) } : {}),
     })
     const key = retry?.body === body ? retry.key : crypto.randomUUID()
     setRetry({ key, body })
     setPending(true)
     setError('')
     try {
-      setInvestigation(await requestCase(token, '', {
+      await ensureSession()
+      setInvestigation(await requestCase('', {
         method: 'POST', headers: { 'Idempotency-Key': key }, body,
       }))
     } catch (problem) {
@@ -203,9 +226,23 @@ export function OwnerInvestigation() {
     setPending(true)
     setError('')
     try {
-      setInvestigation(await requestCase(token, `/${id}/criteria/confirm`, { method: 'POST' }))
+      setInvestigation(await requestCase(`/${id}/criteria/confirm`, { method: 'POST' }))
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Unable to confirm the criterion.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function control(action: 'pause' | 'resume' | 'cancel') {
+    setPending(true)
+    setError('')
+    try {
+      setInvestigation(await requestCase(`/${id}/control`, {
+        method: 'POST', body: JSON.stringify({ action }),
+      }))
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : 'The investigation action was unavailable.')
     } finally {
       setPending(false)
     }
@@ -220,7 +257,7 @@ export function OwnerInvestigation() {
     setPending(true)
     setError('')
     try {
-      setInvestigation(await requestCase(token, `/${id}/appeals`, {
+      setInvestigation(await requestCase(`/${id}/appeals`, {
         method: 'POST', headers: { 'Idempotency-Key': key }, body,
       }))
       setPreviousCase(null)
@@ -235,7 +272,7 @@ export function OwnerInvestigation() {
     if (!investigation?.supersedes_id) return
     setError('')
     try {
-      setPreviousCase(await requestCase(token, `/${investigation.supersedes_id}`))
+      setPreviousCase(await requestCase(`/${investigation.supersedes_id}`))
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Unable to retrieve the original outcome.')
     }
@@ -248,7 +285,9 @@ export function OwnerInvestigation() {
       </div>
       {!investigation && (
         <form className="owner-content" onSubmit={create}>
-          <label>Owner token<input type="password" required autoComplete="off" value={token} onChange={event => setToken(event.target.value)} /></label>
+          {session ? <p className="caption">Owner session active</p>
+            : <label>Owner token<input type="password" required autoComplete="off" value={token}
+              onChange={event => setToken(event.target.value)} /></label>}
           <label>Mode<select value={mode} onChange={event => setMode(event.target.value as Mode)}>
             <option value="AUDIT">Audit one candidate</option>
             <option value="GENERATE">Generate a boundary function</option>
@@ -256,6 +295,21 @@ export function OwnerInvestigation() {
             <option value="COMPARE">Compare two candidates</option>
             <option value="POLICY_REVIEW">Review against a policy</option>
           </select></label>
+          {mode !== 'POLICY_REVIEW' && <label className="offline-choice">
+            <input type="checkbox" checked={offlineDeliberation}
+              onChange={event => setOfflineDeliberation(event.target.checked)} />
+            Include synthetic blinded deliberation
+          </label>}
+          {mode !== 'POLICY_REVIEW' && <label className="offline-choice">
+            <input type="checkbox" checked={extendedPredicate}
+              onChange={event => setExtendedPredicate(event.target.checked)} />
+            Allow bounded Boolean predicates
+          </label>}
+          {(mode === 'AUDIT' || mode === 'REPAIR') && <details>
+            <summary>Attach a legacy advisory draft</summary>
+            <label>Legacy case ID<input name="legacyCase" type="number" min={1} step={1} /></label>
+            <p className="caption">Candidate A must exactly match the saved draft. The advice has no verdict authority.</p>
+          </details>}
           <fieldset><legend>Acceptance criterion</legend>
             <p>{mode === 'GENERATE'
               ? 'Generation uses the declared boundary to build and verify a Python function.'
@@ -270,7 +324,7 @@ export function OwnerInvestigation() {
           {mode === 'POLICY_REVIEW' && <p>Selected policy <strong>boundary-function/v1</strong> requires a single side-effect-free comparison.</p>}
           {mode !== 'GENERATE' && <>
             <details><summary>Inspect a repository ZIP</summary>
-              <label>Repository archive<input type="file" accept=".zip,application/zip" disabled={!token || pending}
+              <label>Repository archive<input type="file" accept=".zip,application/zip" disabled={(!token && !session) || pending}
                 onChange={event => void inspectRepository(event.target.files?.[0])} /></label>
               {repository && <>
                 <label>File to investigate<select defaultValue="" onChange={event => {
@@ -309,6 +363,16 @@ export function OwnerInvestigation() {
             <button onClick={loadOriginal}>Show original verdict</button>
             {previousCase?.result && <p>Original outcome: {previousCase.result.candidates.map(candidate => candidate.outcome.replaceAll('_', ' ')).join(', ')}</p>}
           </div>}
+          {(state === 'queued' || state === 'running' || state === 'paused') && <div className="controls">
+            {state === 'paused'
+              ? <button disabled={pending} onClick={() => control('resume')}>Resume investigation</button>
+              : <button disabled={pending} onClick={() => control('pause')}>Pause investigation</button>}
+            <button disabled={pending} onClick={() => control('cancel')}>Cancel investigation</button>
+          </div>}
+          {investigation.state === 'completed' && <>
+            <IntelligencePanel caseId={investigation.id} />
+            <OfflineResearchSummary />
+          </>}
           {investigation.result?.comparison && <p>{investigation.result.comparison.summary}</p>}
           {investigation.result?.policy_version && <p>Policy scope {investigation.result.policy_version}</p>}
           {investigation.result?.repair_note && <p>{investigation.result.repair_note}</p>}
@@ -332,7 +396,10 @@ export function OwnerInvestigation() {
               </details>}
             </article>
           ))}
-          {investigation.result && <button className="primary" onClick={() => exportReport(investigation)}>Export engineering report</button>}
+          {investigation.result && <>
+            <button className="primary" onClick={() => exportReport(investigation)}>Export engineering report</button>
+            <a href={`/api/v1/cases/${investigation.id}/export`}>Download redacted JSON</a>
+          </>}
           {investigation.state === 'completed' && !investigation.supersedes_id && (
             investigation.request.mode === 'AUDIT' || investigation.request.mode === 'COMPARE'
           ) && <details><summary>Appeal the confirmed criterion</summary>

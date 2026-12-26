@@ -29,7 +29,12 @@ jobs:
       - run: cd backend && uv sync --frozen
       - run: cd backend && uv run --offline --frozen alembic upgrade head
       - run: cd backend && uv run --offline --frozen alembic check
-      - run: make ci eval-smoke
+      - run: make ci eval-smoke eval-offline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci --prefix frontend
+      - run: ./scripts/api-types.sh --check
   frontend:
     runs-on: ubuntu-latest
     defaults:

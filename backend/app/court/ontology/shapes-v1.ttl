@@ -1,0 +1,11 @@
+@prefix court: <urn:llm-court:ontology:v1:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+court:InvestigationShape a sh:NodeShape ;
+    sh:targetClass court:BoundaryInvestigation ;
+    sh:property [
+        sh:path court:hasScope ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( court:FunctionalBoundary court:CodeShapeReview ) ;
+    ] .

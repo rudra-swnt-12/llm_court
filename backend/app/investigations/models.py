@@ -68,3 +68,20 @@ class TrialObservation(Base):
     id: Mapped[str] = mapped_column(String(140), primary_key=True)
     revision_id: Mapped[str] = mapped_column(String(24))
     payload: Mapped[dict] = mapped_column(structured)
+
+
+class CalibrationObservation(Base):
+    __tablename__ = "calibration_observations"
+
+    model_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    cluster_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    trial_id: Mapped[str] = mapped_column(ForeignKey("investigation_trials.id", ondelete="CASCADE"), index=True)
+    evidence_id: Mapped[str] = mapped_column(String(140))
+    correct: Mapped[bool]
+
+
+class TrialCheckpoint(Base):
+    __tablename__ = "trial_checkpoints"
+
+    trial_id: Mapped[str] = mapped_column(ForeignKey("investigation_trials.id", ondelete="CASCADE"), primary_key=True)
+    result: Mapped[dict] = mapped_column(structured)

@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
@@ -33,6 +33,8 @@ class State(StrEnum):
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    PAUSED = "paused"
+    CANCELLED = "cancelled"
 
 
 class InvestigationRequest(BaseModel):
@@ -43,6 +45,9 @@ class InvestigationRequest(BaseModel):
     candidates: tuple[str, ...] = Field(default=(), max_length=4)
     policy_version: str | None = None
     source_path: str | None = None
+    legacy_case_id: int | None = Field(default=None, ge=1)
+    offline_deliberation: bool = False
+    verifier_profile: Literal["comparison", "predicate"] = "comparison"
 
     @field_validator("source_path")
     @classmethod
@@ -52,6 +57,12 @@ class InvestigationRequest(BaseModel):
     @model_validator(mode="after")
     def check_scope(self):
         count = len(self.candidates)
+        if self.verifier_profile != "comparison" and self.mode is Mode.POLICY_REVIEW:
+            raise ValueError("Policy Review uses the comparison-shape verifier.")
+        if self.offline_deliberation and self.mode is Mode.POLICY_REVIEW:
+            raise ValueError("Offline deliberation currently assesses functional criteria only.")
+        if self.legacy_case_id is not None and self.mode not in (Mode.AUDIT, Mode.REPAIR):
+            raise ValueError("Legacy advice may be attached to one Audit or Repair candidate.")
         if self.source_path is not None and self.mode is Mode.GENERATE:
             raise ValueError("Generated candidates do not have a repository source path.")
         if self.mode is Mode.GENERATE and count:
@@ -76,3 +87,21 @@ class AppealRequest(BaseModel):
 
     inclusive_upper: int = Field(ge=-1_000_000, le=1_000_000)
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+
+
+class TrialAction(StrEnum):
+    PAUSE = "pause"
+    RESUME = "resume"
+    CANCEL = "cancel"
+
+
+class TrialControl(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: TrialAction
+
+
+def request_from_snapshot(payload: dict) -> InvestigationRequest:
+    return InvestigationRequest.model_validate({
+        key: value for key, value in payload.items() if key not in {"appeal", "legacy_advice"}
+    })

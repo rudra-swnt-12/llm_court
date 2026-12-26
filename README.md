@@ -63,3 +63,20 @@ npm test
 For the owner Playwright tests, start the API and worker on a disposable database. Run the tests with `COURT_E2E_OWNER_TOKEN` matching your local test owner token and `VITE_ENABLE_OWNER_UI=true`. Set `COURT_DEV_API_ORIGIN` if the API uses a different development port. To use an installed Chrome, set `PLAYWRIGHT_BROWSER_CHANNEL=chrome`.
 
 See [milestone status](docs/plans/STATUS.md), [traceability](docs/plans/TRACEABILITY.md), and [operating limits](docs/architecture/OPERATING-LIMITS.md).
+
+## Offline intelligence continuation
+
+On the owner form, select **Include synthetic blinded deliberation** for an audit, comparison, generated draft, or repair. The repair fixture can use `def eligible(age): return age < 18` with the inclusive age-18 criterion. Confirm the prepared case. The first revision fails, and the corrected version is verified independently. The intelligence panel shows actual execution activity, Lex inference, eligible precedent references, typed evidence, rule proofs, arguments, synthetic paired assessments and frozen profile intervals.
+
+Select **Allow bounded Boolean predicates** to test the extended interpreter. It covers one pure Python function returning Boolean combinations of integer comparisons, using the input, bounded constants, addition and subtraction. The original comparison verifier remains the default. Runtime code execution is disabled in both profiles. A closed-form cutoff certificate is available only for the original comparison subset.
+
+Existing API bearer authentication remains available. The browser exchanges its owner token for an HTTP-only same-origin session. Use HTTPS outside loopback development and preserve the public host and scheme at the approved reverse proxy. To link legacy advice, use a completed legacy case ID and paste its exact saved draft as candidate A in Audit or Repair. Linking recorded advice does not call the provider.
+
+Use the redacted JSON export for a small scoped report without source, advisory text or model profiles. The original engineering report and patch export are still available. Pause/resume and cancellation fence any in-flight publication. The bounded event follow stream honors `Last-Event-ID` and ends at its deadline or a terminal state.
+
+```sh
+make ci eval-smoke eval-offline
+./scripts/api-types.sh --check
+```
+
+The offline experiment is synthetic. It reports development or fixture holdout outcomes separately from any live result. See [milestone status](docs/plans/STATUS.md), [offline protocol](docs/plans/M11.md) and [live pilot proposal](docs/plans/M11-LIVE-PILOT.md). The comprehensive frontend redesign is deferred to a separate approved phase.

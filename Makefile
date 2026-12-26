@@ -30,3 +30,7 @@ shell-backend:
 .PHONY: eval-smoke
 eval-smoke:
 	$(BACKEND) python -m app.research.smoke
+
+.PHONY: eval-offline
+eval-offline:
+	$(BACKEND) python -m app.research.experiment --split held_out

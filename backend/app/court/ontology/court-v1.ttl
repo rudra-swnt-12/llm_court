@@ -1,0 +1,23 @@
+@prefix court: <urn:llm-court:ontology:v1:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+court:ontology a owl:Ontology ;
+    owl:versionInfo "1" .
+court:Investigation a owl:Class .
+court:BoundaryInvestigation a owl:Class ; rdfs:subClassOf court:Investigation .
+court:Scope a owl:Class .
+court:Policy a owl:Class .
+court:hasScope a owl:ObjectProperty ;
+    rdfs:domain court:Investigation ; rdfs:range court:Scope .
+court:governedBy a owl:ObjectProperty ;
+    rdfs:domain court:Scope ; rdfs:range court:Policy .
+court:appliesPolicy a owl:ObjectProperty ;
+    owl:propertyChainAxiom ( court:hasScope court:governedBy ) .
+court:FunctionalBoundary a court:Scope ;
+    court:governedBy court:RequiredBoundaryEvidence .
+court:CodeShapeReview a court:Scope ;
+    court:governedBy court:PureBoundaryShape .
+court:RequiredBoundaryEvidence a court:Policy .
+court:PureBoundaryShape a court:Policy .

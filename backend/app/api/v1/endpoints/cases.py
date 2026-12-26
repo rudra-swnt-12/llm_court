@@ -23,6 +23,7 @@ class CaseRequest(BaseModel):
 
 
 class LegacyResult(BaseModel):
+    case_id: int
     verdict: str
     final_solution: str
     rounds: int = Field(ge=0)
@@ -59,6 +60,8 @@ def submit_case(request: CaseRequest, db: Annotated[Session, Depends(get_db)]) -
         case.verdict = "INCONCLUSIVE"
         case.solution = result["proposed_solution"]
         case.rounds = result["revision_count"]
+        advice = result.get("judge_proposal")
+        case.advisory_summary = advice[:2_000] if advice else None
         case.status = finish_execution(case.status, ExecutionStatus.COMPLETED)
         db.commit()
     except Exception:  # noqa: BLE001 - normalize provider and graph failures at the API boundary
@@ -74,6 +77,7 @@ def submit_case(request: CaseRequest, db: Annotated[Session, Depends(get_db)]) -
         raise HTTPException(500, "Investigation failed.") from None
 
     return LegacyResult(
+        case_id=case_id,
         verdict="INCONCLUSIVE",
         final_solution=result["proposed_solution"],
         rounds=result["revision_count"],

@@ -15,6 +15,7 @@ class Case(Base):
     status: Mapped[str | None] = mapped_column(String, default="pending")
     verdict: Mapped[str | None] = mapped_column(Text)
     solution: Mapped[str | None] = mapped_column(Text)
+    advisory_summary: Mapped[str | None] = mapped_column(Text)
     is_guilty: Mapped[bool | None] = mapped_column(default=None)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(384))
     precedent_verified: Mapped[bool] = mapped_column(default=False, server_default=false())

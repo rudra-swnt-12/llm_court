@@ -45,7 +45,7 @@ test('owner audits original source and reviews a selected policy', async ({ page
   await page.getByLabel('Candidate A').fill(original)
   await run(page)
   await expect(page.getByText('Policy scope boundary-function/v1')).toBeVisible()
-  await expect(page.getByText('Single side-effect-free comparison')).toBeVisible()
+  await expect(page.getByText('Single side-effect-free comparison', { exact: true })).toBeVisible()
 })
 
 test('owner repairs a verified defect and exports the patch', async ({ page }) => {
@@ -106,4 +106,63 @@ test('owner inspects a repository archive and links evidence to a selected file'
   await run(page)
   await expect(page.getByRole('heading', { name: 'REV-001 · GUILTY REVISION REQUIRED' })).toBeVisible()
   await expect(page.getByText('src/boundary.py', { exact: true })).toBeVisible()
+})
+
+test('owner inspects all five offline intelligence mechanisms in a sealed repair trial', async ({ page }) => {
+  await enter(page, 'REPAIR')
+  await page.getByLabel('Candidate A').fill(original)
+  await page.getByLabel('Include synthetic blinded deliberation').check()
+  await run(page)
+  const panel = page.getByRole('region', { name: 'Investigation intelligence' })
+  await expect(panel).toBeVisible()
+  await panel.getByText('Execution activity', { exact: true }).click()
+  await expect(panel.getByText('Locked synthetic assessments.', { exact: false })).toBeVisible()
+  await panel.getByText('Lex knowledge and precedents', { exact: true }).click()
+  await expect(panel.getByText('appliesPolicy · RequiredBoundaryEvidence · owl-rl')).toBeVisible()
+  await panel.getByText('Policy derivation and symbolic check').click()
+  await expect(panel.getByText('REFUTED · counterexample at 18')).toBeVisible()
+  await panel.getByText('Arguments and objections').click()
+  await expect(panel.getByText('presentation_sensitivity · independently_verified')).toBeVisible()
+  await panel.getByText('Blinded comparisons and reliability').click()
+  await expect(panel.getByText(/1 presentation flip and 0 unchanged-input flips across 4 pairs/)).toBeVisible()
+  await panel.getByLabel('Active intelligence revision').selectOption('REV-002')
+  await expect(panel.getByText('PROVED', { exact: true })).toBeVisible()
+  await page.getByText('Offline research results', { exact: true }).click()
+  await page.getByRole('button', { name: 'Load aggregate results' }).click()
+  await expect(page.getByText(/integrated offline · 3\/3 scoped outcomes/)).toBeVisible()
+  const [exported] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('link', { name: 'Download redacted JSON' }).click(),
+  ])
+  expect(exported.suggestedFilename()).toMatch(/^llm-court-.+\.json$/)
+  if (process.env.COURT_SCREENSHOTS) {
+    for (const width of [1440, 1280, 768, 390]) {
+      await page.setViewportSize({ width, height: 960 })
+      for (const theme of ['dark', 'light']) {
+        if (await page.locator('html').getAttribute('data-theme') !== theme) {
+          await page.getByRole('button', { name: theme === 'light' ? 'Light theme' : 'Dark theme' }).click()
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+        await page.screenshot({ path: `${process.env.COURT_SCREENSHOTS}/intelligence-${width}-${theme}.png`, fullPage: true })
+      }
+    }
+  }
+})
+
+test('owner can replay retained stage events over the bounded follow stream', async ({ page }) => {
+  await enter(page, 'AUDIT')
+  await page.getByLabel('Candidate A').fill(original)
+  await run(page)
+  const caseLabel = await page.getByText(/^CASE /).textContent()
+  // The page and API share the owner-session cookie.
+  const caseId = caseLabel?.trim().split(' ').at(-1)
+  const response = await page.request.get(`/api/v1/cases/${caseId}/events?follow=true`, {
+    headers: { 'Last-Event-ID': '2' },
+  })
+  expect(response.ok()).toBeTruthy()
+  const stream = await response.text()
+  expect(stream).toContain('event: trial.started')
+  expect(stream).toContain('event: trial.prepared')
+  expect(stream).toContain('event: trial.completed')
+  expect(stream).not.toContain('event: criteria.confirmed')
 })

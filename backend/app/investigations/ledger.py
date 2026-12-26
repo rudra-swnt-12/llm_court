@@ -21,18 +21,28 @@ class CriterionVersion(BaseModel):
     digest: str
     value: BoundaryCriterion
     policy_version: str | None = None
+    verifier_profile: str = "comparison"
 
     @model_validator(mode="after")
     def check_digest(self):
         payload = self.model_dump(mode="json", exclude={"digest"})
+        if self.verifier_profile == "comparison":
+            payload.pop("verifier_profile")
         if fingerprint(payload) != self.digest:
             raise ValueError("Criterion fingerprint mismatch.")
         return self
 
     @classmethod
-    def confirmed(cls, value: BoundaryCriterion, revision: int, policy_version: str | None):
+    def confirmed(
+        cls, value: BoundaryCriterion, revision: int, policy_version: str | None, verifier_profile: str = "comparison",
+    ):
         payload = {"revision": revision, "value": value.model_dump(mode="json"), "policy_version": policy_version}
-        return cls(revision=revision, value=value, policy_version=policy_version, digest=fingerprint(payload))
+        if verifier_profile != "comparison":
+            payload["verifier_profile"] = verifier_profile
+        return cls(
+            revision=revision, value=value, policy_version=policy_version, verifier_profile=verifier_profile,
+            digest=fingerprint(payload),
+        )
 
 
 class TrialEnvelope(BaseModel):

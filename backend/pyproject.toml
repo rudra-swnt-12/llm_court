@@ -20,6 +20,9 @@ dependencies = [
     "sqlalchemy>=2.0.44",
     "uvicorn>=0.38.0",
     "uuid-utils>=0.12.0",
+    "rdflib>=7.1,<8",
+    "owlrl>=7.1,<8",
+    "pyshacl>=0.30,<1",
 ]
 
 [dependency-groups]

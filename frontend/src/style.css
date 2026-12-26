@@ -139,3 +139,10 @@ footer { margin-top: 3rem; border-top: 1px solid var(--line); padding: 1.1rem cl
 .owner-error { color: var(--alert); }
 .candidate-result { border-top: 1px solid var(--line); }
 .appeal-form { display: grid; gap: .75rem; margin-top: .8rem; }
+
+.owner-content .offline-choice { display: flex; align-items: center; gap: .55rem; }
+.owner-content .offline-choice input { width: auto; }
+
+.intelligence-panel { min-width: 0; overflow-wrap: anywhere; }
+.intelligence-panel details { margin-block: .6rem; }
+.intelligence-panel label { margin-block: .6rem; }

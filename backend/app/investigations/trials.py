@@ -2,11 +2,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from uuid_utils import uuid7
 
-from app.investigations.contracts import InvestigationRequest
+from app.court.lex import MAX_PRECEDENT_CANDIDATES, Precedent
+from app.court.verdict import GateStatus
+from app.investigations.contracts import request_from_snapshot
 from app.investigations.ledger import (
     CriterionVersion,
     EvidenceRecord,
+    OracleTier,
     Revision,
+    RunStatus,
     TrialEnvelope,
     TrialLedger,
 )
@@ -21,9 +25,10 @@ from app.investigations.models import (
 def persisted_envelope(db: Session, case: Investigation) -> TrialEnvelope:
     row = db.get(InvestigationTrial, case.id)
     if row is None:
-        payload = {key: value for key, value in case.request.items() if key != "appeal"}
-        request = InvestigationRequest.model_validate(payload)
-        version = CriterionVersion.confirmed(request.criterion, 2 if case.supersedes_id else 1, request.policy_version)
+        request = request_from_snapshot(case.request)
+        version = CriterionVersion.confirmed(
+            request.criterion, 2 if case.supersedes_id else 1, request.policy_version, request.verifier_profile,
+        )
         row = InvestigationTrial(case_id=case.id, id=str(uuid7()), criterion=version.model_dump(mode="json"))
         db.add(row)
     return TrialEnvelope(
@@ -69,3 +74,43 @@ def read_ledger(db: Session, case: Investigation) -> TrialLedger | None:
         revisions=tuple(Revision.model_validate(revision.payload) for revision in revisions),
         evidence=tuple(EvidenceRecord.model_validate(item.payload) for item in evidence),
     )
+
+
+def eligible_precedents(db: Session, scope: TrialEnvelope) -> tuple[Precedent, ...]:
+    """Read independently published bounded observations, never legacy case text."""
+    rows = db.execute(
+        select(TrialObservation, InvestigationTrial, TrialRevision)
+        .join(InvestigationTrial, TrialObservation.trial_id == InvestigationTrial.id)
+        .join(Investigation, InvestigationTrial.case_id == Investigation.id)
+        .join(TrialRevision, (TrialObservation.trial_id == TrialRevision.trial_id)
+              & (TrialObservation.revision_id == TrialRevision.id))
+        .where(Investigation.state == "completed", InvestigationTrial.case_id != scope.case_id)
+        .where(InvestigationTrial.criterion["value"]["first_input"].as_integer() == scope.criterion.value.first_input)
+        .where(InvestigationTrial.criterion["value"]["last_input"].as_integer() == scope.criterion.value.last_input)
+        .where(InvestigationTrial.criterion["value"]["inclusive_upper"].as_integer()
+               == scope.criterion.value.inclusive_upper)
+        .where(TrialObservation.payload["gate_id"].as_string() == "boundary")
+        .order_by(InvestigationTrial.case_id.desc(), TrialObservation.id).limit(MAX_PRECEDENT_CANDIDATES)
+    )
+    records = []
+    for item, trial, artifact in rows:
+        record = EvidenceRecord.model_validate(item.payload)
+        criterion = CriterionVersion.model_validate(trial.criterion)
+        revision = Revision.model_validate(artifact.payload)
+        if (
+            record.run_status is not RunStatus.COMPLETED
+            or record.oracle is not OracleTier.CONFIRMED_CRITERION
+            or record.observation is GateStatus.UNKNOWN
+            or record.trial_id != trial.id
+            or record.criterion_digest != criterion.digest
+            or record.revision_id != revision.id
+            or record.content_hash != revision.content_hash
+        ):
+            continue
+        records.append(Precedent(
+            case_id=trial.case_id, revision_id=record.revision_id,
+            evidence_id=record.id, evidence_label=record.observation, function=criterion.value.function,
+            first_input=criterion.value.first_input, last_input=criterion.value.last_input,
+            inclusive_upper=criterion.value.inclusive_upper,
+        ))
+    return tuple(records)

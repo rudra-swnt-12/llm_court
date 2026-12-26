@@ -53,3 +53,19 @@ def test_gateway_validates_anonymous_coverage_and_denies_live_provider_before_tr
 
     with pytest.raises(ProviderDisabled):
         gateway.assess(CompatibleProvider(MODEL.model_copy(update={"synthetic": False}), deny_transport), REQUEST)
+
+
+def test_compatible_transport_contract_accepts_typed_json_without_live_calls():
+    import json
+
+    def transport(payload, deadline):
+        assert payload["model"] == MODEL.name
+        assert deadline == 10.0
+        assert payload["response_format"]["json_schema"]["strict"] is True
+        data = {"assessments": [{"alias": "B", "decision": "SUPPORT", "reason": "Recorded fixture."}]}
+        return {"choices": [{"message": {"content": json.dumps(data)}}]}
+
+    gateway = Gateway(TrialBudget(1, 10_000))
+    response = gateway.assess(CompatibleProvider(MODEL, transport), REQUEST)
+    assert response.assessments[0].reason == "Recorded fixture."
+    assert gateway.budget.usage()["external_calls"] == 0

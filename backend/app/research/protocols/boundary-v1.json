@@ -1,0 +1,32 @@
+{
+  "id": "llm-court-boundary-offline/v1",
+  "frozen_on": "2026-12-26",
+  "design": "Paired synthetic, functional boundary cases. Labels are independently authored fixture expectations.",
+  "splits": {
+    "development": [
+      {"id": "development-inclusive", "source": "def eligible(age):\n    return age <= 18\n", "upper": 18, "expected": "ACQUITTED"},
+      {"id": "development-exclusive", "source": "def eligible(age):\n    return age < 18\n", "upper": 18, "expected": "GUILTY_REVISION_REQUIRED"}
+    ],
+    "calibration": [
+      {"id": "calibration-equivalent", "source": "def eligible(value):\n    return value < 19\n", "upper": 18, "expected": "ACQUITTED"},
+      {"id": "calibration-too-wide", "source": "def eligible(value):\n    return value <= 19\n", "upper": 18, "expected": "GUILTY_REVISION_REQUIRED"}
+    ],
+    "held_out": [
+      {"id": "holdout-tight", "source": "def eligible(n):\n    return n < 17\n", "upper": 17, "expected": "GUILTY_REVISION_REQUIRED"},
+      {"id": "holdout-equivalent", "source": "def eligible(n):\n    return n < 20\n", "upper": 19, "expected": "ACQUITTED"},
+      {"id": "holdout-unsupported", "source": "def eligible(n):\n    return n in (16, 17, 18)\n", "upper": 18, "expected": "INCONCLUSIVE"}
+    ]
+  },
+  "arms": ["bounded_reference", "synthetic_single_assessor", "integrated_offline", "without_counterfactual", "without_calibration"],
+  "regime": "natural_offline_configuration",
+  "primary_metric": "Exact agreement with scoped fixture outcomes",
+  "secondary_metrics": ["abstentions", "false_acceptance", "synthetic_calls", "matched_counterfactual_pairs"],
+  "rules": {
+    "holdout_labels_in_prompts": false,
+    "holdout_cases_in_precedents": false,
+    "live_inference_calls": 0,
+    "local_training": false,
+    "scope": "One pure Python integer comparison over inputs 16 through 20",
+    "unsupported_reporting": "INCONCLUSIVE"
+  }
+}
