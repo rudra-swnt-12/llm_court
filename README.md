@@ -99,3 +99,7 @@ The smoke command above prints the plan and cannot contact a provider. The [smok
 ### Limited multi-user extension
 
 Keep `VITE_ENABLE_OWNER_UI=true` when building the connected interface. The offline replay works without the API. Accounts and public case capabilities use the same FastAPI and PostgreSQL services. See the [delivery report](docs/plans/LIMITED-EXTENSION-DELIVERY.md) for local validation and [Supabase setup](docs/plans/SUPABASE-SETUP.md) and [Groq configuration](docs/plans/GROQ-EXTENSION-SETUP.md) for the separate external setup.
+
+### Live integration validation
+
+See the [live integration report](docs/plans/LIVE-INTEGRATION-DELIVERY.md), [external setup runbook](docs/plans/LIVE-INTEGRATION-SETUP.md) and [separate Jury smoke proposal](docs/plans/LIVE-JURY-BLIND-SMOKE.md). Provider execution stays disabled until the matching authorization and free-tier checks.

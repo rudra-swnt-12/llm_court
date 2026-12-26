@@ -41,3 +41,11 @@
 - 2026-12-26 — Separate public advisory contributions from authoritative verification and sealed results. Preserve a verified provenance link when a proposed witness matches a fresh bounded check and a sealed observation.
 - 2026-12-26 — Use PostgreSQL default-deny RLS for direct non-owner connections. The trusted application database role retains table ownership and uses explicit endpoint- and case-level authorization.
 - 2026-12-26 — Keep the original predicate verifier available for frozen protocols and active historical scopes. Opt-in membership verification uses its own versioned identifier.
+
+
+## Live integration
+
+- Bind live approval to the exact ordered outbound payloads, model registry and key version. Switch from string-based request authorization to exact structured wire payload hashes.
+- Keep real role assessments separate from authoritative evidence, the sealed verdict, synthetic fixtures and public case records.
+- Account provider reservations are held until usage is trustworthy. Recovery does not resend an interrupted slot.
+- Keep tenant calibration scoped to the owner even through correlated-cluster deduplication.
