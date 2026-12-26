@@ -1,112 +1,157 @@
 # Requirement traceability
 
-The master plan §14 maps Appendix A and B requirements to milestones. This matrix adds implementation and validation status as work is integrated.
+Audited at `dc443b1` on 2026-12-26. **P** rows refer to the master plan's governing execution requirements. **A**, **B** and **S** refer to the backend appendix, frontend appendix and supplementary directive. Grouped B identifiers retain the existing section groups. Each status applies to the row's baseline scope. Mixed rows identify the working feature and the remaining gap. Only explicitly live-checked capabilities count as live validation.
 
-| ID | Source | Milestone | Implementation | Tests | Implementation status | Validation status | Limitations |
-|---|---|---|---|---|---|---|---|
-| A-1 | Appendix A §1 | all; §1, §2 | — | — | Not implemented | Pending | Open |
-| A-2 | Appendix A §2 | all; §1, §2 | — | — | Not implemented | Pending | Open |
-| A-3 | Appendix A §3 | §3, M0, M1 | docs/architecture/AUDIT.md | test_legacy_case.py | Partially implemented | Local | Stubbed graph and code audit |
-| A-4 | Appendix A §4 | §2, M3 | — | — | Not implemented | Pending | Open |
-| A-5 | Appendix A §5 | §5, §8 | — | — | Not implemented | Pending | Open |
-| A-6 | Appendix A §6 | §5, §8 | — | — | Not implemented | Pending | Open |
-| A-7 | Appendix A §7 | M6 | court/roles/archivist.py | test_legacy_case.py | Partially implemented | Local | Eligibility filter only |
-| A-8 | Appendix A §8 | M8 | — | — | Not implemented | Pending | Open |
-| A-9 | Appendix A §9 | M7 | — | — | Not implemented | Pending | Open |
-| A-10 | Appendix A §10 | M8 | — | — | Not implemented | Pending | Open |
-| A-11 | Appendix A §11 | M7 | court/argumentation.py | test_argumentation.py | Partially implemented | Local | Grounded rebuttal subset |
-| A-12 | Appendix A §12 | M4 | verification/boundary.py | test_verification.py | Partially implemented | Local | Revision-bound AST evidence |
-| A-13 | Appendix A §13 | M1, M4, M8 | — | — | Not implemented | Pending | Open |
-| A-14 | Appendix A §14 | M9 | — | — | Not implemented | Pending | Open |
-| A-15 | Appendix A §15 | M9 | — | — | Not implemented | Pending | Open |
-| A-16 | Appendix A §16 | M7 | investigations/service.py | test_investigation.py; owner.spec.ts | Partially implemented | Local | One corrected-criterion appeal |
-| A-17 | Appendix A §17 | M4 | court/verdict.py | test_verification.py | Partially implemented | Local | Deterministic gate engine |
-| A-18 | Appendix A §18 | M3 | — | — | Not implemented | Pending | Open |
-| A-19 | Appendix A §19 | M4 | — | — | Not implemented | Pending | Open |
-| A-20 | Appendix A §20 | §5 | — | — | Not implemented | Pending | Open |
-| A-21 | Appendix A §21 | M2 | investigations/models.py | test_investigation.py | Partially implemented | Local | Bounded cases and events |
-| A-22 | Appendix A §22 | M2 | investigations/contracts.py | test_investigation.py | Partially implemented | Local | Case contracts |
-| A-23 | Appendix A §23 | M2 | api/v1/endpoints/investigations.py | test_investigation.py; owner.spec.ts | Partially implemented | Local | Owner endpoint subset |
-| A-24 | Appendix A §24 | M2 | investigations/service.py | test_investigation.py | Partially implemented | Local | Confirmed case event lifecycle |
-| A-25 | Appendix A §25 | M2, M9, M10 | — | — | Not implemented | Pending | Open |
-| A-26 | Appendix A §26 | M11 | research/smoke.py | make eval-smoke | Partially implemented | Local | Synthetic development corpus |
-| A-27 | Appendix A §27 | §10, all | — | — | Not implemented | Pending | Open |
-| A-28 | Appendix A §28 | M12 | — | — | Not implemented | Pending | Open |
-| A-29 | Appendix A §29 | §9 (reordered, §4.9) | — | — | Not implemented | Pending | Open |
-| A-30 | Appendix A §30 | M5, M10 | — | — | Not implemented | Pending | Open |
-| A-31 | Appendix A §31 | §12, M12 | — | — | Not implemented | Pending | Open |
-| A-32 | Appendix A §32 | §12, M12 | — | — | Not implemented | Pending | Open |
-| B-1-3 | Appendix B §1-3 | all | — | — | Not implemented | Pending | Open |
-| B-4-5 | Appendix B §4-5 | M5, M10 | frontend/src/style.css | visual.spec.ts | Partially implemented | Local | Both themes and responsive replay |
-| B-6 | Appendix B §6 | M10c | frontend/src/main.tsx | replay.spec.ts; visual.spec.ts | Partially implemented | Local | One focused landing narrative |
-| B-7 | Appendix B §7 | M5, M10d | — | — | Not implemented | Pending | Open |
-| B-8 | Appendix B §8 | M5, M10a-b | — | — | Not implemented | Pending | Open |
-| B-9 | Appendix B §9 | M5, M10a-b | — | — | Not implemented | Pending | Open |
-| B-10-11 | Appendix B §10-11 | M10a | — | — | Not implemented | Pending | Open |
-| B-12 | Appendix B §12 | M5, M10b | — | — | Not implemented | Pending | Open |
-| B-13 | Appendix B §13 | M10b | — | — | Not implemented | Pending | Open |
-| B-14 | Appendix B §14 | M10b | — | — | Not implemented | Pending | Open |
-| B-15 | Appendix B §15 | M10b | — | — | Not implemented | Pending | Open |
-| B-16 | Appendix B §16 | M10d | — | — | Not implemented | Pending | Open |
-| B-17 | Appendix B §17 | M10d | — | — | Not implemented | Pending | Open |
-| B-18 | Appendix B §18 | M10d | — | — | Not implemented | Pending | Open |
-| B-19 | Appendix B §19 | M10d | — | — | Not implemented | Pending | Open |
-| B-20 | Appendix B §20 | M10d | — | — | Not implemented | Pending | Open |
-| B-21 | Appendix B §21 | M5, M10a | frontend/src/main.tsx; owner.tsx | replay.spec.ts; owner.spec.ts | Partially implemented | Local | Revision source and patch |
-| B-22 | Appendix B §22 | M5, M10e | frontend/src/main.tsx | replay.spec.ts | Partially implemented | Local | One synthetic recorded trial |
-| B-23 | Appendix B §23 | M10b | frontend/src/owner.tsx | owner.spec.ts | Partially implemented | Local | Corrected criterion only |
-| B-24 | Appendix B §24 | M10e | — | — | Not implemented | Pending | Open |
-| B-25 | Appendix B §25 | M10e | — | — | Not implemented | Pending | Open |
-| B-26 | Appendix B §26 | M10e | — | — | Not implemented | Pending | Open |
-| B-27 | Appendix B §27 | §11.1; use B §28 tree | — | — | Not implemented | Pending | Open |
-| B-28 | Appendix B §28 | §11.1; use B §28 tree | — | — | Not implemented | Pending | Open |
-| B-29 | Appendix B §29 | M2, M5 | — | — | Not implemented | Pending | Open |
-| B-30 | Appendix B §30 | §11.6, M12 | — | — | Not implemented | Pending | Open |
-| B-31 | Appendix B §31 | §11.6, M12 | — | — | Not implemented | Pending | Open |
-| B-32 | Appendix B §32 | §11.6, M12 | — | — | Not implemented | Pending | Open |
-| B-33 | Appendix B §33 | all UI work | — | — | Not implemented | Pending | Open |
-| B-34 | Appendix B §34 | §9 | — | — | Not implemented | Pending | Open |
-| B-35 | Appendix B §35 | M12 | — | — | Not implemented | Pending | Open |
-| B-36 | Appendix B §36 | M12 | — | — | Not implemented | Pending | Open |
-| S-1 | Supplement §1, Role and relationship with the master plan | M0 | — | — | Not implemented | Pending | Open |
-| S-2 | Supplement §2, Integrate this directive into the repository | M0 | docs/spec/; AGENTS.md | git diff --check | Implemented and validated | Local | Both specifications stored |
-| S-3 | Supplement §3, Implementation autonomy | M0 | — | — | Not implemented | Pending | Open |
-| S-4 | Supplement §4, Strengthen the Computational Judicial Brutalism design language | M5 | — | — | Not implemented | Pending | Open |
-| S-5 | Supplement §5, Establish a formal visual quality gate | M5 | frontend/src/design.tsx; docs/plans/VISUAL-ACCEPTANCE.md | visual.spec.ts | Partially implemented | Local | Completed screens captured |
-| S-6 | Supplement §6, Make complexity progressively discoverable | M10 | — | — | Not implemented | Pending | Open |
-| S-7 | Supplement §7, Introduce Guided Investigation Mode | M5 | frontend/src/main.tsx | replay.spec.ts | Implemented and validated | Local | One representative case |
-| S-8 | Supplement §8, Strengthen contextual intelligence explanations | M10 | — | — | Not implemented | Pending | Open |
-| S-9 | Supplement §9, Strengthen graph-native interaction | M10 | — | — | Not implemented | Pending | Open |
-| S-10 | Supplement §10, Strengthen interaction feedback | M10 | — | — | Not implemented | Pending | Open |
-| S-11 | Supplement §11, Establish distinct investigation modes | M9 | investigations/service.py; frontend/src/owner.tsx | test_investigation.py; owner.spec.ts | Partially implemented | Local | Five modes share bounded verification |
-| S-12 | Supplement §12, Implement mode-aware backend contracts | M2 | investigations/contracts.py | test_investigation.py | Partially implemented | Local | Unified bounded worker |
-| S-13 | Supplement §13, Improve case intake | M5 | frontend/src/owner.tsx | owner.spec.ts | Partially implemented | Local | One confirmed immutable criterion |
-| S-14 | Supplement §14, Introduce repository-level investigation | M6 | verification/repository.py | test_repository.py; owner.spec.ts | Partially implemented | Local | ZIP inventory and source selection |
-| S-15 | Supplement §15, Introduce human-readable engineering reports | M10 | frontend/src/owner.tsx | owner.spec.ts | Partially implemented | Local | Plain-text report and patch |
-| S-16 | Supplement §16, Create a coherent demonstration collection | M11 | verification/record_demo.py | test_verification.py | Partially implemented | Local | One synthetic case |
-| S-17 | Supplement §17, Strengthen durable execution and crash recovery | M2 | investigations/service.py | test_investigation.py | Partially implemented | Local | Fenced leases and idempotency |
-| S-18 | Supplement §18, Strengthen inference caching | M3 | — | — | Not implemented | Pending | Open |
-| S-19 | Supplement §19, Strengthen event streaming and replay | M2 | api/v1/endpoints/investigations.py | test_investigation.py; replay.spec.ts | Partially implemented | Local | Finite event stream and static replay |
-| S-20 | Supplement §20, Introduce a formal case state machine | M1 | investigations/contracts.py | test_investigation.py | Partially implemented | Local | Bounded case lifecycle |
-| S-21 | Supplement §21, Strengthen sandbox result integrity | M4 | — | — | Not implemented | Pending | Open |
-| S-22 | Supplement §22, Strengthen owner authentication | M2 | core/auth.py | test_legacy_case.py; test_investigation.py | Partially implemented | Local | One configured owner identity |
-| S-23 | Supplement §23, Strengthen blind-deliberation information isolation | M8 | — | — | Not implemented | Pending | Open |
-| S-24 | Supplement §24, Strengthen prompt-injection resistance | M4 | — | — | Not implemented | Pending | Open |
-| S-25 | Supplement §25, Strengthen data lifecycle management | M6 | — | — | Not implemented | Pending | Open |
-| S-26 | Supplement §26, Strengthen counterfactual semantic preservation | M8 | — | — | Not implemented | Pending | Open |
-| S-27 | Supplement §27, Strengthen Bayesian reliability under sparse observations | M8 | — | — | Not implemented | Pending | Open |
-| S-28 | Supplement §28, Strengthen research experiment design | M11 | — | — | Not implemented | Pending | Open |
-| S-29 | Supplement §29, Prevent disconnected feature implementation | M9 | court/provenance.py | test_argumentation.py | Partially implemented | Local | Grounded claims and verifier evidence |
-| S-30 | Supplement §30, Introduce a verdict provenance explorer | M7 | frontend/src/main.tsx | replay.spec.ts | Partially implemented | Local | Recorded traversal to source |
-| S-31 | Supplement §31, Introduce assurance scope visualization | M7 | frontend/src/main.tsx; owner.tsx | replay.spec.ts; owner.spec.ts | Partially implemented | Local | Bounded scope shown |
-| S-32 | Supplement §32, Preserve the lightweight compute requirement | M3 | — | — | Not implemented | Pending | Open |
-| S-33 | Supplement §33, Introduce explicit development profiles | M0 | README.md; docs/architecture/OPERATING-LIMITS.md | make ci; make eval-smoke | Partially implemented | Local | Offline profiles runnable |
-| S-34 | Supplement §34, Strengthen resource budgeting | M3 | — | — | Not implemented | Pending | Open |
-| S-35 | Supplement §35, Strengthen bounded computation | M9 | verification/boundary.py; repository.py | test_verification.py; test_repository.py | Partially implemented | Local | Verification and archive bounds |
-| S-36 | Supplement §36, Add end-to-end workflow acceptance tests | M12 | frontend/tests/ | npm test | Partially implemented | Local | Browser tests for implemented flows |
-| S-37 | Supplement §37, Add adversarial system tests | M12 | backend/tests/ | make ci | Partially implemented | Local | Lease, request key, archive and replay checks |
-| S-38 | Supplement §38, Define a genuine completion standard | M0 | — | — | Not implemented | Pending | Open |
-| S-39 | Supplement §39, Incorporate these requirements into M0–M12 | M0 | docs/plans/STATUS.md | git diff --check | Implemented and validated | Local | Work and limitations mapped to M0–M12 |
-| S-40 | Supplement §40, Additional required deliverables | M0 | — | — | Not implemented | Pending | Open |
-| S-41 | Supplement §41, Final implementation report | M0 | — | — | Not implemented | Pending | Open |
-| S-42 | Supplement §42, Final execution instructions | M0 | — | — | Not implemented | Pending | Open |
+Evidence aliases refer to the following repository files.
+
+| Reference | Evidence |
+|---|---|
+| L tests | [Legacy role, authority and failure behavior](../../backend/tests/test_legacy_case.py) |
+| I tests | [Investigations, idempotency, scope, fencing and appeals](../../backend/tests/test_investigation.py) |
+| Vf tests | [Verification and replay fixture](../../backend/tests/test_verification.py) |
+| G tests | [Grounded argumentation](../../backend/tests/test_argumentation.py) |
+| Z tests | [Repository ZIP inspection](../../backend/tests/test_repository.py) |
+| W tests | [Owner workflows](../../frontend/tests/owner.spec.ts) |
+| R tests | [Guided replay and keyboard navigation](../../frontend/tests/replay.spec.ts) |
+| Vis checks | [Responsive layouts and themes](../../frontend/tests/visual.spec.ts) |
+| Source paths | Backend module paths are relative to `backend/app`, while frontend filenames live under `frontend/src` unless specified. See the [baseline audit](INTELLIGENCE-BASELINE.md) for links and observed validation. |
+
+| ID | Requirement | Milestone | Status | Implementation evidence | Validation | Next acceptance gap |
+|---|---|---|---|---|---|---|
+| P-01 | Both specs, baseline release, milestone and branch governance | M0 | Implemented and validated | AGENTS.md, docs/spec, INTELLIGENCE-UPGRADE.md | Git and document review | Hosted CI and subsequent approval gates remain separate. |
+| P-02 | Offline locked setup and keyless tests | M0 | Implemented and validated | backend/uv.lock, frontend/package-lock.json, scripts/setup.sh, Makefile | make ci and frontend build | Make owner browser workflow reproducible in hosted CI. |
+| P-03 | Legacy stabilization without losing cases | M1 | Partially implemented | court/graph.py, roles, cases.py, legacy migration | L tests, prior PostgreSQL migration | Complete compatibility, live model validation and license decision. |
+| P-04 | Identifier, versioning and migration contracts | M2 | Partially implemented | investigations/models.py, service.py, Alembic | I tests, prior migration | Distinct immutable artifact, trial and criterion entities and migrated legacy identifiers. |
+| P-05 | Full API, event and graph contracts | M2/M5/M9 | Partially implemented | investigations.py, models.py, main.tsx | I and W tests | Versioned DTOs, continuous events, projections, typed intervention and graph endpoints. |
+| P-06 | Oracle tiers and mandatory criterion coverage | M4 | Partially implemented | verification/boundary.py, court/verdict.py | Vf tests | Separate O1–O4, validated evidence lookup, unconfirmed criteria and broader mandatory gate checks. |
+| P-07 | Provider disclosure, diversity, quota, cost and caching | M3 | Partially implemented | services/llm.py, core/config.py, cases.py | L stubs | Provider registry, distinct eligible families, reservations, per-case policy, normalized errors, recording and cache lanes. |
+| P-08 | Independent sandbox and trusted result boundary | M4/M12 | Blocked by an external dependency | Disabled by architecture. AST verification runs without executing source. | Source and configuration review | Offline adapter and controlled result tests can proceed. Live untrusted execution requires owner-approved service. |
+| P-09 | Public replay-only and owner credential boundary | M2/M5/M12 | Partially implemented | core/auth.py, owner.tsx, main.tsx | L, I, R and W tests | HTTP-only session, live export disclosure and deployment-level validation. |
+| P-10 | Visual acceptance and resource targets | M5/M10/M12 | Partially implemented | VISUAL-ACCEPTANCE.md, style.css, visual.spec.ts | Four viewport widths at both themes, build sizes | Full accessibility, interaction, throttled performance and graph scale gates after design approval. |
+| P-11 | Deployment, license and publishing approvals | M12 | Blocked by an external dependency | OPERATING-LIMITS.md, .github/workflows/ci.yml | Git remote listed main only | Owner license and publication decisions, authorized hosting, production rollback. |
+| P-12 | Trial statuses and evidence correction separation | M2/M4/M7 | Partially implemented | investigations/contracts.py, court/lifecycle.py, court/verdict.py | L, I and Vf tests | Distinct observation, oracle, claim and execution status with append-only corrections. |
+| P-13 | Security confirmation and defensive interpretation | M4/M12 | Partially implemented | verification/boundary.py, legacy prosecutor, repository.py | Vf, L and Z tests | Validated static checks and strict policies. Exploit development and vulnerability-reproduction work are excluded. |
+| P-I01 | Confirmed blocking evidence prevents acquittal | M4 | Implemented and validated | court/verdict.py, verification/boundary.py | Vf blocking violation test | Retain as named regression when generalizing the ledger. |
+| P-I02 | Missing mandatory evidence never passes | M4 | Implemented and validated | court/verdict.py | Vf missing-evidence test | Extend to referenced evidence validation. |
+| P-I03 | Revision or resource exhaustion never produces acquittal | M1/M4/M9 | Partially implemented | court/graph.py, cases.py, court/verdict.py | L bounded rounds and provisional verdict | Add budget and profile exhaustion end-to-end tests. |
+| P-I04 | Majority opinion cannot override evidence | M4/M8 | Partially implemented | court/provenance.py, court/verdict.py, record_demo.py | G synthetic majority test | Run controlled real lifecycle validation with independent assessments. |
+| P-I05 | Unverified history cannot become authoritative | M6 | Partially implemented | services/memory.py, legacy eligibility migration | L legacy row check, prior PostgreSQL migration | Provenance and invalidation tests on actual eligible retrieval. |
+| P-I06 | Reliability observations exclude model opinion | M8 | Not implemented | No calibration ledger. | Source inventory | Typed sources, deduplication and admissibility tests. |
+| P-I07 | Counterfactual transforms preserve substance | M8 | Not implemented | No transformation path. | Source inventory | Versioned transformations, validity state and hash invariants. |
+| P-I08 | Stale evidence cannot cross revisions | M4 | Partially implemented | verification/boundary.py hashes and IDs | Vf independent evidence test | Reject stale cross-revision references in the generalized ledger. |
+| P-I09 | Exceptions cannot override non-defeasible rules | M7 | Not implemented | Fixed gate logic only. | Source inventory | Strict/defeasible priority validation and named exception test. |
+| P-I10 | Verification infrastructure failure never counts as PASS | M4 | Partially implemented | court/verdict.py, worker.py | Vf and I cover pure precedence and bounded worker | End-to-end not-run, timeouts and adapter failure semantics. |
+| P-I11 | Prior arguments and rulings stay inspectable | M7 | Partially implemented | investigations/service.py supersession | I and W appeal tests | Append-only standalone argument/rule history. |
+| P-I12 | Unconfirmed O4 cannot establish a defect | M4 | Not implemented | Confirmed boundary only. No O4 state. | Source inventory | Typed proposed-oracle flow with no promotion without confirmation. |
+| P-I13 | Blind-stage data reveals no model identity | M8 | Not implemented | Synthetic jury fixture only. | Source inventory | Server redaction and negative tests across events, API, exports and replay. |
+| P-I14 | Candidate cannot forge authoritative harness results | M4/M12 | Blocked by an external dependency | No candidate execution or runtime harness. | Source inventory | Offline protocol checks can proceed. Live validation requires approved isolation. |
+| P-I15 | Judge output cannot change computed verdict | M1/M4 | Implemented and validated | cases.py and court/verdict.py | L advisory positive proposal stays inconclusive | Extend to typed integrated workflow. |
+| A-1 | Project identity and implementation scope | M0–M12 | Partially implemented | README.md and both specs | Code and doc review | Complete the requested architecture while keeping existing working release. |
+| A-2 | Evidence-first architectural invariant | M4/M9 | Partially implemented | court/verdict.py and legacy advisory separation | Vf and L | Integrate actual roles and keep authority at the validated evidence boundary. |
+| A-3 | Preserve baseline and audit weaknesses | M0/M1 | Implemented and validated | AUDIT.md and INTELLIGENCE-BASELINE.md | Git and test review | Recheck assumptions at the next milestone. |
+| A-4 | Lightweight compute, cost bounds and integrity | M0/M3/M12 | Partially implemented | OPERATING-LIMITS.md, local-only scalar verifier | Keyless tests and replay | Enforce all budgets and external approval gates in production. |
+| A-5 | Five integrated research mechanisms | M6–M9 | Partially implemented | provenance.py, argumentation.py, memory.py | G, I, source review | See individual mechanism rows and integrated acceptance test. |
+| A-6 | API, worker, verification and intelligence layers | M2–M9 | Partially implemented | main.py, worker.py, boundary.py, legacy graph | I and W | Connect the separately runnable role and deterministic verification paths. |
+| A-7 | Lex and ontology-grounded retrieval | M6 | Partially implemented | roles/archivist.py, services/memory.py, empty tools/laws.py | L stubs and source review | OWL inference, eligibility and retrieval lifecycle usable in owner investigations. |
+| A-7.7 | Optional legacy vector retrieval against populated approved history | M6 | Implemented but awaiting live validation | services/memory.py and court/roles/archivist.py | Eligibility test and stubbed context | Validate actual retrieval on approved evidence-qualified records without requiring a local embedding download. |
+| A-8 | Counterfactual debiasing | M8 | Not implemented | No implementation. Replay jury is simulated. | Source inventory | Blind assessment, controlled matched variants, noise floor, metrics, mitigation. |
+| A-8-demo | Simulated recorded jury | M5/M8 | Simulated or mocked | verification/record_demo.py, frontend/src/boundary-replay.json | G and R | Do not count this as an independent live blind deliberation. |
+| A-9 | Neurosymbolic defeasible reasoning | M7 | Partially implemented | gate adjudicator, provenance.py, AST enumerator | Vf and G | Strict/defeasible rules, priorities, proof traces and supported symbolic checks. |
+| A-10 | Bayesian reliability calibration | M8 | Not implemented | No observation or model profile store. | Source inventory | Versioned observations, posterior, interval, snapshots and bounded weights. |
+| A-11 | Computational argumentation | M7 | Partially implemented | court/argumentation.py and provenance.py | G tests | Typed support and attacks, actual objections and disputes in owner trials. |
+| A-12 | Evidence ledger and rank hierarchy | M4/M7 | Partially implemented | bound hashes and compatibility evidence in boundary.py, rank filter in argumentation.py | Vf and G | Independent run IDs, evidence rank provenance, oracle tier and correction log. |
+| A-13 | Structured judicial roles | M1/M4/M8/M9 | Partially implemented | court/roles, legacy graph and worker verifier | L stubs, Vf, G synthetic jury | Role-by-role gaps in audit. Need shared trial and typed submissions. |
+| A-13-provider | Legacy role providers contacted under real deployment credentials | M1/M3 | Implemented but awaiting live validation | court/roles, services/llm.py | L stubs and config review | Owner-approved provider and data policy, representative response schemas and availability checked in the actual account. |
+| A-14 | Adaptive orchestrator and profiles | M9 | Partially implemented | legacy routes, bounded mode-aware service | L, I, W | Summary/Standard/High Court/Custom, durable adaptive activation and truthful skipped reasons. |
+| A-15 | Full trial lifecycle | M9 | Partially implemented | investigation service and legacy graph | I and W | One end-to-end workflow from reusable criteria through all eligible mechanisms and memory update. |
+| A-16 | Appeals and counterarguments | M7/M9 | Partially implemented | service.py, appeals endpoint and owner UI | I and W | More appeal types and objection linking, typed decision provenance. |
+| A-17 | Deterministic scoped verdict engine | M4 | Partially implemented | court/verdict.py, boundary.py | Vf tests | All mandatory gates, resolved evidence, per-criterion coverage and complete persisted semantics. |
+| A-18 | Remote inference gateway and privacy | M3 | Partially implemented | services/llm.py and settings | L stubs | Configurable provider adapters, failover allowlist, typing and budgeted execution. |
+| A-19 | Remote isolated verification | M4/M12 | Blocked by an external dependency | No live remote execution. Bounded AST only. | Vf and operating limits | Approved service required for live validation. Disabled and recorded contracts are independent. |
+| A-20 | Backend structure and module boundaries | M2–M9 | Partially implemented | court, verification, investigations, services | mypy, source review | Typed shared interfaces, new intelligence modules and distinct persistence boundaries. |
+| A-21 | Persistent entities and migrations | M2/M6–M8 | Partially implemented | investigations tables, legacy cases, Alembic | I, prior migration check | Ledger, versions, graph assertions, reliability and research entities. |
+| A-22 | Structured agent communication | M2/M3/M9 | Partially implemented | JudicialRuling, CaseFile, InvestigationRequest | L and I | Structured messages with source references, versioning, and separation of private and public data. |
+| A-23 | API completeness | M2/M5/M10 | Partially implemented | cases, investigations, repositories, health endpoints | I and W | Full entity, graph, interventions, research, model, law, precedent and observability endpoints. |
+| A-24 | Event-driven observability | M2/M9 | Partially implemented | investigation event summaries and endpoint | I replay cursor | Complete stage events, disclosures, correlation IDs, usage and trace access. |
+| A-25 | Four graph contracts | M2/M9/M10 | Partially implemented | argument/rebuttal and provenance records | G and R | Execution, knowledge, argument and revision projections with common nodes/edges. |
+| A-26 | Research baselines, ablations and metrics | M11 | Partially implemented | research/smoke.py | Five-case smoke | Holdouts, runnable baselines, nine ablations, matched runs and error/resource metrics. |
+| A-27 | Testing requirements | M0–M12 | Partially implemented | backend/tests, frontend/tests and CI | 19 backend, 9 browser | Named invariants, contract, migration, live isolation and statistical acceptance. |
+| A-28 | Deployment setup and validation | M12 | Blocked by an external dependency | Compose, container, health/readiness, operating limits | Local PG and readiness source | Approved hosting and release operations, production smoke and rollback. |
+| A-29 | Incremental implementation milestones | M0–M12 | Partially implemented | STATUS.md and DECISIONS.md | Document review | Approved milestone execution and validated outcomes. |
+| A-30 | Frontend backend compatibility | M2/M5/M10 | Partially implemented | owner.tsx and investigation API | W | OpenAPI codegen, shared entity/event projections and drift checks. |
+| A-31 | Final backend deliverables | M12 | Partially implemented | README, tests, architecture documentation | Local checks | Complete architecture, experiments, production documentation and approval. |
+| A-32 | Execution and final acceptance | M0–M12 | Partially implemented | Planning branch and preserved release | Git review | Owner approval of phase and all later acceptance gates. |
+| B-1-3 | Frontend purpose, project framing and progressive understanding | M5/M10 | Partially implemented | main.tsx, owner.tsx | R and W | Original full experience and progressively richer intelligence visibility. |
+| B-4-5 | Design language, palettes, typography and themes | M5/M10 | Partially implemented | style.css and design.tsx | R and Vis | Full tokens, typography, agent identifiers and advanced interaction in deferred redesign. |
+| B-6 | Landing composition and interactive narrative | M10 | Partially implemented | main.tsx hero and replay link | R and Vis | Full interactive sections and visual narrative after separate directive. |
+| B-7 | Workspace information architecture | M5/M10 | Partially implemented | main.tsx and owner.tsx | R and W | Dedicated route shell, case list and linked intelligence pages. |
+| B-8 | Three-panel primary workspace | M5/M10 | Partially implemented | main.tsx timeline, proceedings and inspector | R and Vis | Shared live workspace, resizable panels and agent context. |
+| B-9 | Case view set | M5/M10 | Partially implemented | Source, evidence, verdict, synthetic proceedings, owner appeal | R and W | Complete navigation across execution, knowledge, arguments and revision views. |
+| B-10-11 | Graph systems and synchronized selection | M9/M10 | Partially implemented | provenance edges and local inspector detail | G and R | Typed graph projections, URL selection, keyboard equivalents and neighborhood navigation. |
+| B-12 | Agent activity and inspector | M5/M9/M10 | Partially implemented | main.tsx synthetic role mentions | Replay inspection | Real agent status, timeline, inspector and recorded executions. |
+| B-13 | Human interventions | M7/M9/M10 | Partially implemented | owner criteria confirmation and appeal | I and W | Actions for evidence, objections, hints, quota state and orchestration controls. |
+| B-14 | Evidence hierarchy visualization | M5/M10 | Partially implemented | main.tsx evidence rows, bound source references | R and W | Oracle tiers, verification taxonomy, evidence relationships and ranked explanations. |
+| B-15 | Double-blind deliberation UI | M8/M10 | Not implemented | Synthetic assessment commentary only. | Source inventory | Apply server redaction states and reveal as event-driven projection. |
+| B-16 | Intelligence, model and reliability views | M8/M10 | Not implemented | No dedicated page. | Source inventory | Typed provider data, actual reliability, disagreements and counterfactual measurements. |
+| B-17 | Constitution and ontology explorer | M6/M7/M10 | Not implemented | One fixed policy label in owner UI. | Source inventory | Versioned rule and ontology records, derivation and applicability views. |
+| B-18 | Precedents and retrieval interfaces | M6/M10 | Not implemented | No precedent UI. | Source inventory | Eligible records, retrieval rationale and historic invalidation. |
+| B-19 | Research Lab | M11/M10 | Not implemented | Smoke CLI only. | Source inventory | Experiment configurations, methods, uncertainty and actual results. |
+| B-20 | Observability | M2/M10 | Not implemented | Health/readiness and minimal events, no observability page. | Source inventory | Real queues, traces, provider usage and errors. |
+| B-21 | Code and revision workspace | M5/M10 | Partially implemented | main.tsx source preview, owner.tsx source and patch | R and W | Cross-linked source range, revision graph, semantic highlight and richer comparison. |
+| B-22 | Historical replay | M5/M10 | Partially implemented | main.tsx recording and fixture | R and Vis | Shared event replay with live parity and version compatibility. |
+| B-23 | Appeals UI and history | M7/M10 | Partially implemented | owner.tsx linked corrected-criterion flow | W | Typed categories, evidence review and graph navigation. |
+| B-24 | Progressive density modes | M10 | Not implemented | One layout per view with disclosure sections. | Source inspection | Standard, analytical and research density across shared selection. |
+| B-25 | Event-driven interaction and motion | M10 | Not implemented | Static provisional drawers and controls. | Source inspection | Design after real event contracts and reduced-motion semantics. |
+| B-26 | Global commands and navigation | M10 | Partially implemented | top navigation, keyboard and status messaging | R and W | Command palette, selection history and fully tested state handling. |
+| B-27 | Frontend stack and typed data flow | M5/M10 | Partially implemented | React/Vite/TS, Playwright, handwritten DTOs | npm check and build | API type generation, shared state/event reducer and selective graph libraries. |
+| B-28 | Frontend architecture structure | M10 | Partially implemented | frontend/src structure and build | Build | Split view/entity modules when useful. Preserve workable dependencies. |
+| B-29 | Backend integration and live events | M2/M5/M10 | Partially implemented | owner polling, replay fixture, finite event endpoint | I, W and R | Versioned shared events and SSE recovery. |
+| B-30 | Frontend performance contracts | M10/M12 | Partially implemented | Vite build and lightweight fixtures | 77.49 kB gzip JS | Throttle timing and render 1000-event fixtures before declaring performance acceptance. |
+| B-31 | Accessibility and responsiveness | M5/M10 | Partially implemented | semantic HTML, responsive CSS and keyboard tests | R and Vis | Full contrast, axe, keyboard list/graph parity and reduced motion. |
+| B-32 | Trustworthy frontend presentation | M5/M8/M12 | Partially implemented | synthetic labels, owner-only UI, scoped checker result | R and W | Session model, export redaction and live disclosure tests. |
+| B-33 | Design anti-patterns | M10 | Partially implemented | Visual gate and provisional markup | Prior screenshots, current Vis checks | Review against the separate visual direction during redesign. |
+| B-34 | Sequential frontend workflow | M5/M10 | Partially implemented | VISUAL-ACCEPTANCE.md and phase plan | Documentation | Complete integration and redesign after the new governance gate. |
+| B-35 | Frontend acceptance criteria | M10/M12 | Partially implemented | Current browser suite and visual method | R, W and Vis | Full technical, visual, accessibility and scale acceptance. |
+| B-36 | Final frontend deliverables | M10/M12 | Partially implemented | Replay, source, screenshots and build instructions | Local checks | Deliver all referenced workspaces and final validation artifacts. |
+| S-1 | Authority of both specifications and project identity | M0 | Implemented and validated | AGENTS.md and phase plan | Document and Git review | Record approved deviations as explicit decisions. |
+| S-2 | Governance files and traceability | M0 | Implemented and validated | docs/spec, STATUS.md, DECISIONS.md and matrix | Coverage and source review | Keep the records updated per application milestone. |
+| S-3 | Autonomous milestone execution | M0–M12 | Partially implemented | Prior bounded release and auditable branch | Git log | This phase explicitly requires review before implementation. |
+| S-4 | Editorial and structural design direction | M5/M10 | Partially implemented | style.css and provisional landing | R and Vis | Separate requested redesign later. |
+| S-5 | Visual quality process and design reference | M5/M10 | Partially implemented | VISUAL-ACCEPTANCE.md, design.tsx and visual.spec.ts | Four widths and both themes | Dedicated visual and interaction review after intelligence work. |
+| S-6 | Progressive disclosure levels | M5/M10 | Partially implemented | Replay inspector and owner details elements | R and W | Integrate research and engineering detail with real entity selection. |
+| S-7 | Optional guided investigation | M5/M10 | Implemented and validated | main.tsx eight-step optional replay | R tests, standalone release file | Extend representative collection under S-16. |
+| S-8 | Contextual explanations for all entities | M7/M10 | Partially implemented | main.tsx, owner.tsx and provenance.py | R, W and G | Typed existing evidence-based explanations across agents, laws, graphs and reports. |
+| S-9 | Graph-native controls and semantics | M6/M7/M10 | Partially implemented | argument relationships and selectable provenance list | G and R | Search, expansions, filters and cross-view synchronization with accessible alternatives. |
+| S-10 | Truthful interaction status and activity | M2/M5/M10 | Partially implemented | owner queue and terminal state, static replay labels | W and R | Actual per-stage status and later interaction design. |
+| S-11 | Five distinct investigation modes | M4/M9 | Partially implemented | contracts.py, service.py and owner.tsx | I and W | Five modes are real for bounded comparisons. Generalized requirements, tools and profiles remain. |
+| S-12 | Typed mode-aware backend | M2/M9 | Partially implemented | InvestigationRequest and bounded worker routing | I tests | Activate relevant agents, policies, gates and budgets within one trial graph. |
+| S-13 | Intuitive criteria intake and versioning | M2/M4/M5 | Partially implemented | owner form and explicit confirmation endpoint | I and W | Add multiple, conflicting, optional and versioned criteria with coverage tracking. |
+| S-14 | Repository-level analysis and repair export | M6 | Partially implemented | verification/repository.py and owner ZIP selection | Z and W | Resolved relationships, Lex integration, scoped repair patches over multiple files. |
+| S-15 | Human-readable reports and privacy | M10/M12 | Partially implemented | owner.tsx text and patch export | W download tests | Versioned bundles, complete sources and policy-controlled redaction. |
+| S-16 | Demo collection and synthetic disclosure | M5/M11 | Partially implemented | record_demo.py and boundary replay fixture | Vf fixture match and R | One case exists. Remaining representative cases and provenance need recordings. |
+| S-17 | Durable execution, fencing and idempotency | M2/M9 | Partially implemented | leases, epoch and result commit in service.py | I tests, W normal PostgreSQL | Task identities, heartbeat, recovery across node boundaries and provider result status. |
+| S-18 | Inference cache isolation and privacy | M3 | Not implemented | Client factory cache exists, no response cache. | Source review | Implement lineage-aware response keys, privacy and deliberate experimental independence. |
+| S-19 | Event continuity and historical projection | M2/M5 | Partially implemented | finite retained events and separate replay fixture | I and R | Reconnect, gap/snapshot checks, shared reducer and historical disclosure completeness. |
+| S-20 | State machine, permissions and terminal states | M1/M2/M9 | Partially implemented | investigation State and legacy lifecycle | L and I | Version explicit transitions, actor permissions, pauses, cancellation and appeals. |
+| S-21 | Sandbox result integrity | M4/M12 | Blocked by an external dependency | No execution sandbox in baseline. AST verifies without execution. | Vf and source review | Offline integrity contract and failure tests can proceed. Live isolation requires owner approval. |
+| S-22 | Owner auth and operational access | M2/M12 | Partially implemented | auth.py, owner UI and protected APIs | I and L authorization | Session handling, browser credential boundary, abuse controls and lifecycle. |
+| S-23 | Blind information isolation | M8 | Not implemented | No live jury or lock state. | Source review | Prevent early identity exposure in prompts, responses, events, exports and playback. |
+| S-24 | Prompt-injection resistance | M3/M4/M12 | Partially implemented | Trusted verification step separated from advisory provider role prompts | L source and stub tests | Typed gate acceptance, isolated context policy, provider disclosure and logs. |
+| S-25 | Data retention, deletion, replay and privacy | M6/M12 | Not implemented | Persistence and local report only. | Source review | Owner-controlled retention, deletion and redaction for source, experiments and exports. |
+| S-26 | Counterfactual semantic validity | M8 | Not implemented | No transforms or matched repetitions. | Source inventory | Substantive identity and controlled changes, pair manifest and noise baseline. |
+| S-27 | Sparse data and version-aware reliability | M8 | Not implemented | No profile or observation store. | Source inventory | Admissibility, deduplication, model identity/version, intervals, time snapshots and sparse fallback. |
+| S-28 | Comparable research protocols and manifests | M11 | Partially implemented | Smoke dataset manifest, no provider runs | Five-case development smoke | Independent splits, baselines, ablations, budget matching and uncertainty. |
+| S-29 | Integrated intelligence mechanisms | M6–M9 | Partially implemented | Bounded worker, generated provenance, separate advisory flow | I, W, G and L | Demonstrate one actual trial with all eligible mechanisms and persisted downstream effects. |
+| S-30 | Verdict provenance explorer | M7/M10 | Partially implemented | Replay provenance and owner rule details | R and W | Full rule, evidence, run, artifact, source and appeal traversal. |
+| S-31 | Assurance scope visualization | M4/M10 | Partially implemented | Scope and gate states in replay, owner and reports | R and W | Additional check states backed by typed evidence, including unsupported, failed and not run. |
+| S-32 | Lightweight local compute | M0–M12 | Implemented and validated | AST worker and static replay. No local model required for current profiles. | Local build and tests | Maintain no local model downloads in the continuation. |
+| S-33 | Explicit development profiles | M0/M11/M12 | Partially implemented | README.md and OPERATING-LIMITS.md | Local owner, replay and smoke verification | Integrated live and resumable research profiles await services and implementation. |
+| S-34 | Resource reservations and usage accounting | M3/M9 | Partially implemented | Verifier bounds and fixed legacy round count | Vf and L | Cross-stage budgets, reservations, spend reconciliation and quota events. |
+| S-35 | Bounded execution and input envelope | M2/M4/M6/M9 | Partially implemented | Archive limits, function scope, leases and round bound | Z, Vf and I | Formal all-stage limits with partial-state responses and graph/oracle size controls. |
+| S-36 | End-to-end workflow acceptance | M5–M12 | Partially implemented | Replay, five bounded modes, repository scope and appeal | 9 browser tests with local PostgreSQL | Full real-intelligence paths, new branches and stage state in browser. |
+| S-37 | Adversarial lifecycle and reliability tests | M2/M4/M8/M12 | Partially implemented | Expiry/fence, idempotency, archive traversal and replay tests | I, Z and R | Crash and concurrency in PG, disclosure, invalid oracles, failure paths and holdout isolation. |
+| S-38 | Genuine completion standard | M0–M12 | Partially implemented | Status and recorded checks for bounded release | Local validation | All applicable layers and acceptance across complete upgrade. |
+| S-39 | Single M0–M12 roadmap | M0–M12 | Implemented and validated | STATUS.md and continuation plan | Document review | Update progress at each approved milestone. |
+| S-40 | Additional delivery checklist | M0–M12 | Partially implemented | Release source, demo, report and screenshots | Local and prior release validation | Material unfulfilled intelligence and frontend deliverables tracked above. |
+| S-41 | Consolidated final report | M12 | Partially implemented | Baseline report and new audit | Document review | Final branch-to-main comparison and rollback after complete upgrade. |
+| S-42 | Continuation boundaries and completion | M0–M12 | Partially implemented | Branch and audit plan | Git and document review | Owner approves this plan before implementation and later publication independently. |
