@@ -159,6 +159,17 @@ export function OwnerInvestigation() {
     setToken('')
   }
 
+  async function endSession() {
+    try {
+      const response = await fetch('/api/v1/session', { method: 'DELETE' })
+      if (!response.ok) throw new Error('Could not end the owner session.')
+      setSession(false)
+      setToken('')
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : 'Could not end the owner session.')
+    }
+  }
+
   async function inspectRepository(file: File | undefined) {
     if (!file) return
     setPending(true)
@@ -285,7 +296,8 @@ export function OwnerInvestigation() {
       </div>
       {!investigation && (
         <form className="owner-content" onSubmit={create}>
-          {session ? <p className="caption">Owner session active</p>
+          {session ? <div><p className="caption">Owner session active</p>
+            <button type="button" onClick={endSession}>End owner session</button></div>
             : <label>Owner token<input type="password" required autoComplete="off" value={token}
               onChange={event => setToken(event.target.value)} /></label>}
           <label>Mode<select value={mode} onChange={event => setMode(event.target.value as Mode)}>

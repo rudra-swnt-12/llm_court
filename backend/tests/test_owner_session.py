@@ -18,5 +18,8 @@ def test_owner_session_uses_http_only_cookie_and_checks_write_origin(monkeypatch
         assert result.status_code == 403
         result = client.post("/api/v1/repositories/inspect", headers={"Origin": "http://localhost"})
         assert result.status_code == 422
+        assert client.delete("/api/v1/session", headers={"Origin": "http://localhost"}).status_code == 204
+        assert client.post("/api/v1/repositories/inspect", headers={"Origin": "http://localhost"}).status_code == 401
+        assert client.post("/api/v1/session", headers={**bearer, "Origin": "http://localhost"}).status_code == 204
         monkeypatch.setattr(settings, "OWNER_TOKEN", SecretStr("rotated"))
         assert client.post("/api/v1/repositories/inspect", headers={"Origin": "http://localhost"}).status_code == 401

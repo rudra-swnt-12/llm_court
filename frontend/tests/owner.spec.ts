@@ -143,7 +143,12 @@ test('owner inspects all five offline intelligence mechanisms in a sealed repair
           await page.getByRole('button', { name: theme === 'light' ? 'Light theme' : 'Dark theme' }).click()
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-        await page.screenshot({ path: `${process.env.COURT_SCREENSHOTS}/intelligence-${width}-${theme}.png`, fullPage: true })
+        await page.evaluate(() => window.scrollTo(0, 0))
+        await page.screenshot({ path: `${process.env.COURT_SCREENSHOTS}/intelligence-${width}-${theme}.png` })
+        if (width === 1440 || width === 390) {
+          await panel.getByText('Policy derivation and symbolic check').scrollIntoViewIfNeeded()
+          await page.screenshot({ path: `${process.env.COURT_SCREENSHOTS}/intelligence-detail-${width}-${theme}.png` })
+        }
       }
     }
   }

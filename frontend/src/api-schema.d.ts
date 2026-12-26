@@ -15,7 +15,8 @@ export interface paths {
         put?: never;
         /** Create Session */
         post: operations["create_session_api_v1_session_post"];
-        delete?: never;
+        /** Clear Session */
+        delete: operations["clear_session_api_v1_session_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -895,6 +896,24 @@ export interface components {
 export type $defs = Record<string, never>;
 export interface operations {
     create_session_api_v1_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    clear_session_api_v1_session_delete: {
         parameters: {
             query?: never;
             header?: never;

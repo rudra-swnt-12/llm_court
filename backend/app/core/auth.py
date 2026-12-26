@@ -79,3 +79,12 @@ def create_session(request: Request, credentials: Credentials) -> Response:
         httponly=True, secure=secure, samesite="strict", path=settings.API_V1_STR,
     )
     return response
+
+
+@router.delete("/session", status_code=204)
+def clear_session(request: Request) -> Response:
+    if not same_origin(request):
+        raise HTTPException(403, "Owner session sign-out requires the same browser origin.")
+    response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+    response.delete_cookie(COOKIE, path=settings.API_V1_STR)
+    return response
