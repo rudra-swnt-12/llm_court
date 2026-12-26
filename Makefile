@@ -1,34 +1,32 @@
-COMPOSE_FILE = docker-compose.local.yml
-PROJECT_NAME = llm-court
+UV ?= uv
+BACKEND = cd backend && $(UV) run --offline --frozen
 
-.PHONY: up down build logs shell-backend clean help
+.PHONY: test check ci up down build logs shell-backend
 
-help:
-	@echo "LLM COURT COMMANDS"
-	@echo "--------------------------------"
-	@echo "make up      - Start the entire system (Backend + DB + Frontend)"
-	@echo "make down    - Stop everything"
-	@echo "make build   - Rebuild containers (use after adding new packages)"
-	@echo "make logs    - View live logs from all services"
-	@echo "make clean   - Remove containers and temporary files"
+test:
+	$(BACKEND) pytest
+
+check:
+	$(BACKEND) ruff check app tests
+	$(BACKEND) mypy app
+
+ci: test check
 
 up:
-	docker-compose up -d
-	@echo "Court is in session! Backend: http://localhost:8000/docs"
+	docker compose up -d
 
 down:
-	docker-compose down
+	docker compose down
 
 build:
-	docker-compose build
+	docker compose build
 
 logs:
-	docker-compose logs -f
+	docker compose logs -f
 
 shell-backend:
-	docker-compose exec backend /bin/bash
+	docker compose exec backend /bin/bash
 
-clean-db:
-	docker-compose down -v
-	@echo "Database wiped clean."
-
+.PHONY: eval-smoke
+eval-smoke:
+	$(BACKEND) python -m app.research.smoke

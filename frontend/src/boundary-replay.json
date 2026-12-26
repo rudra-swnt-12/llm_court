@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "case_id": "DEMO-001",
+  "synthetic": true,
+  "title": "The missing boundary",
+  "criterion": {
+    "function": "eligible",
+    "first_input": 16,
+    "last_input": 20,
+    "inclusive_upper": 18
+  },
+  "revisions": [
+    {
+      "source": "def eligible(age):\n    return age < 18\n",
+      "revision_id": "REV-001",
+      "content_hash": "2c36a7b5316a4958eacaec78a083e41bbfcf50393c731662c57ccb571cec92d5",
+      "gates": [
+        {
+          "id": "syntax",
+          "label": "Python syntax",
+          "status": "PASS",
+          "evidence_ids": [
+            "REV-001:syntax"
+          ],
+          "mandatory": true
+        },
+        {
+          "id": "boundary",
+          "label": "Declared integer boundary",
+          "status": "FAIL",
+          "evidence_ids": [
+            "REV-001:boundary"
+          ],
+          "mandatory": true
+        }
+      ],
+      "evidence": [
+        {
+          "id": "REV-001:syntax",
+          "revision_id": "REV-001",
+          "content_hash": "2c36a7b5316a4958eacaec78a083e41bbfcf50393c731662c57ccb571cec92d5",
+          "tool": "python-ast-boundary/v1",
+          "source_line": null,
+          "summary": "Python accepted the source without executing it.",
+          "observations": []
+        },
+        {
+          "id": "REV-001:boundary",
+          "revision_id": "REV-001",
+          "content_hash": "2c36a7b5316a4958eacaec78a083e41bbfcf50393c731662c57ccb571cec92d5",
+          "tool": "python-ast-boundary/v1",
+          "source_line": 2,
+          "summary": "1 mismatch across 5 declared inputs.",
+          "observations": [
+            {
+              "input": 16,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 17,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 18,
+              "expected": true,
+              "observed": false
+            },
+            {
+              "input": 19,
+              "expected": false,
+              "observed": false
+            },
+            {
+              "input": 20,
+              "expected": false,
+              "observed": false
+            }
+          ]
+        }
+      ],
+      "outcome": "GUILTY_REVISION_REQUIRED",
+      "provenance": {
+        "derivations": [
+          {
+            "claim_id": "REV-001:syntax:claim",
+            "classification": "VerifiedGateResult",
+            "superclass": "VerificationFinding",
+            "gate_id": "syntax",
+            "rule": "GATE-RECORD-001/v1",
+            "rule_kind": "strict",
+            "conclusion": "GATE_RESULT_RECORDED",
+            "revision_id": "REV-001",
+            "evidence_ids": [
+              "REV-001:syntax"
+            ]
+          },
+          {
+            "claim_id": "REV-001:boundary:claim",
+            "classification": "BlockingGateFailure",
+            "superclass": "VerificationFinding",
+            "gate_id": "boundary",
+            "rule": "GATE-FAIL-001/v1",
+            "rule_kind": "strict",
+            "conclusion": "REVISION_REQUIRED",
+            "revision_id": "REV-001",
+            "evidence_ids": [
+              "REV-001:boundary"
+            ]
+          }
+        ],
+        "arguments": [
+          {
+            "id": "REV-001:syntax:claim",
+            "claim": "Python syntax: PASS",
+            "evidence_ids": [
+              "REV-001:syntax"
+            ],
+            "evidence_rank": 3,
+            "label": "IN"
+          },
+          {
+            "id": "REV-001:boundary:claim",
+            "claim": "Declared integer boundary: FAIL",
+            "evidence_ids": [
+              "REV-001:boundary"
+            ],
+            "evidence_rank": 3,
+            "label": "IN"
+          },
+          {
+            "id": "REV-001:jury:claim",
+            "claim": "Three simulated jurors supported the candidate",
+            "evidence_ids": [],
+            "evidence_rank": 5,
+            "label": "OUT"
+          }
+        ],
+        "rebuttals": [
+          {
+            "source": "REV-001:jury:claim",
+            "target": "REV-001:boundary:claim"
+          },
+          {
+            "source": "REV-001:boundary:claim",
+            "target": "REV-001:jury:claim"
+          }
+        ]
+      }
+    },
+    {
+      "source": "def eligible(age):\n    return age <= 18\n",
+      "revision_id": "REV-002",
+      "content_hash": "8f59d5b894a421591118e95c499e19633de00cdbc5a480044634b32249fda03c",
+      "gates": [
+        {
+          "id": "syntax",
+          "label": "Python syntax",
+          "status": "PASS",
+          "evidence_ids": [
+            "REV-002:syntax"
+          ],
+          "mandatory": true
+        },
+        {
+          "id": "boundary",
+          "label": "Declared integer boundary",
+          "status": "PASS",
+          "evidence_ids": [
+            "REV-002:boundary"
+          ],
+          "mandatory": true
+        }
+      ],
+      "evidence": [
+        {
+          "id": "REV-002:syntax",
+          "revision_id": "REV-002",
+          "content_hash": "8f59d5b894a421591118e95c499e19633de00cdbc5a480044634b32249fda03c",
+          "tool": "python-ast-boundary/v1",
+          "source_line": null,
+          "summary": "Python accepted the source without executing it.",
+          "observations": []
+        },
+        {
+          "id": "REV-002:boundary",
+          "revision_id": "REV-002",
+          "content_hash": "8f59d5b894a421591118e95c499e19633de00cdbc5a480044634b32249fda03c",
+          "tool": "python-ast-boundary/v1",
+          "source_line": 2,
+          "summary": "0 mismatches across 5 declared inputs.",
+          "observations": [
+            {
+              "input": 16,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 17,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 18,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 19,
+              "expected": false,
+              "observed": false
+            },
+            {
+              "input": 20,
+              "expected": false,
+              "observed": false
+            }
+          ]
+        }
+      ],
+      "outcome": "ACQUITTED",
+      "provenance": {
+        "derivations": [
+          {
+            "claim_id": "REV-002:syntax:claim",
+            "classification": "VerifiedGateResult",
+            "superclass": "VerificationFinding",
+            "gate_id": "syntax",
+            "rule": "GATE-RECORD-001/v1",
+            "rule_kind": "strict",
+            "conclusion": "GATE_RESULT_RECORDED",
+            "revision_id": "REV-002",
+            "evidence_ids": [
+              "REV-002:syntax"
+            ]
+          },
+          {
+            "claim_id": "REV-002:boundary:claim",
+            "classification": "VerifiedGateResult",
+            "superclass": "VerificationFinding",
+            "gate_id": "boundary",
+            "rule": "GATE-RECORD-001/v1",
+            "rule_kind": "strict",
+            "conclusion": "GATE_RESULT_RECORDED",
+            "revision_id": "REV-002",
+            "evidence_ids": [
+              "REV-002:boundary"
+            ]
+          }
+        ],
+        "arguments": [
+          {
+            "id": "REV-002:syntax:claim",
+            "claim": "Python syntax: PASS",
+            "evidence_ids": [
+              "REV-002:syntax"
+            ],
+            "evidence_rank": 3,
+            "label": "IN"
+          },
+          {
+            "id": "REV-002:boundary:claim",
+            "claim": "Declared integer boundary: PASS",
+            "evidence_ids": [
+              "REV-002:boundary"
+            ],
+            "evidence_rank": 3,
+            "label": "IN"
+          }
+        ],
+        "rebuttals": []
+      }
+    }
+  ],
+  "events": [
+    {
+      "event_id": "DEMO-001:1",
+      "sequence": 1,
+      "type": "case.opened",
+      "summary": "Requirement entered",
+      "detail": "Eligibility includes age 18.",
+      "revision_id": "REV-001",
+      "synthetic": true
+    },
+    {
+      "event_id": "DEMO-001:2",
+      "sequence": 2,
+      "type": "candidate.recorded",
+      "summary": "Defense submitted a candidate",
+      "detail": "The comparison uses a strict upper bound.",
+      "revision_id": "REV-001",
+      "synthetic": true
+    },
+    {
+      "event_id": "DEMO-001:3",
+      "sequence": 3,
+      "type": "deliberation.recorded",
+      "summary": "Simulated jury assessments recorded",
+      "detail": "All three simulated jurors supported the first draft.",
+      "revision_id": "REV-001",
+      "synthetic": true
+    },
+    {
+      "event_id": "DEMO-001:4",
+      "sequence": 4,
+      "type": "evidence.recorded",
+      "summary": "Boundary mismatch confirmed",
+      "detail": "The verifier checked each declared input from 16 through 20.",
+      "revision_id": "REV-001",
+      "synthetic": true
+    },
+    {
+      "event_id": "DEMO-001:5",
+      "sequence": 5,
+      "type": "verdict.recorded",
+      "summary": "Revision required",
+      "detail": "The mandatory boundary criterion failed.",
+      "revision_id": "REV-001",
+      "synthetic": true
+    },
+    {
+      "event_id": "DEMO-001:6",
+      "sequence": 6,
+      "type": "candidate.revised",
+      "summary": "Corrected candidate recorded",
+      "detail": "The revision uses an inclusive upper bound.",
+      "revision_id": "REV-002",
+      "synthetic": true
+    },
+    {
+      "event_id": "DEMO-001:7",
+      "sequence": 7,
+      "type": "evidence.recorded",
+      "summary": "Required checks passed for the revision",
+      "detail": "Fresh evidence covers the same declared inputs.",
+      "revision_id": "REV-002",
+      "synthetic": true
+    },
+    {
+      "event_id": "DEMO-001:8",
+      "sequence": 8,
+      "type": "verdict.recorded",
+      "summary": "Revised candidate acquitted within scope",
+      "detail": "The new revision passed both recorded gates.",
+      "revision_id": "REV-002",
+      "synthetic": true
+    }
+  ]
+}

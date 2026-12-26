@@ -1,23 +1,22 @@
-from sqlalchemy import Column, Integer, String, Boolean, Text, DateTime
-from sqlalchemy.sql import func
+from datetime import datetime
+
 from pgvector.sqlalchemy import Vector
+from sqlalchemy import DateTime, String, Text, false, func
+from sqlalchemy.orm import Mapped, mapped_column
+
 from app.db.base import Base
+
 
 class Case(Base):
     __tablename__ = "cases"
 
-    id = Column(Integer, primary_key=True, index=True)
-    query = Column(Text, nullable=False)
-    status = Column(String, default="pending")  # pending, closed
-    
-    # The Verdict
-    verdict = Column(Text, nullable=True)
-    solution = Column(Text, nullable=True)
-    is_guilty = Column(Boolean, default=False)
-
-    # Memory
-    embedding = Column(Vector(384))
-    
-    # Metadata
-    rounds = Column(Integer, default=0)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    query: Mapped[str] = mapped_column(Text)
+    status: Mapped[str | None] = mapped_column(String, default="pending")
+    verdict: Mapped[str | None] = mapped_column(Text)
+    solution: Mapped[str | None] = mapped_column(Text)
+    is_guilty: Mapped[bool | None] = mapped_column(default=None)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(384))
+    precedent_verified: Mapped[bool] = mapped_column(default=False, server_default=false())
+    rounds: Mapped[int | None] = mapped_column(default=0)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now())

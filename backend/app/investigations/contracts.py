@@ -1,0 +1,78 @@
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
+
+from app.verification.boundary import (
+    BOUNDARY_POLICY,
+    MAX_CASES,
+    MAX_SOURCE_BYTES,
+    BoundaryCriterion,
+)
+from app.verification.repository import safe_archive_path
+
+
+class Mode(StrEnum):
+    GENERATE = "GENERATE"
+    AUDIT = "AUDIT"
+    REPAIR = "REPAIR"
+    COMPARE = "COMPARE"
+    POLICY_REVIEW = "POLICY_REVIEW"
+
+
+class State(StrEnum):
+    AWAITING_CONFIRMATION = "awaiting_confirmation"
+    QUEUED = "queued"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class InvestigationRequest(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    mode: Mode
+    criterion: BoundaryCriterion
+    candidates: tuple[str, ...] = Field(default=(), max_length=4)
+    policy_version: str | None = None
+    source_path: str | None = None
+
+    @field_validator("source_path")
+    @classmethod
+    def validate_source_path(cls, value: str | None) -> str | None:
+        return str(safe_archive_path(value)) if value is not None else None
+
+    @model_validator(mode="after")
+    def check_scope(self):
+        count = len(self.candidates)
+        if self.source_path is not None and self.mode is Mode.GENERATE:
+            raise ValueError("Generated candidates do not have a repository source path.")
+        if self.mode is Mode.GENERATE and count:
+            raise ValueError("Generate takes a criterion without existing source.")
+        if self.mode in (Mode.AUDIT, Mode.REPAIR, Mode.POLICY_REVIEW) and count != 1:
+            raise ValueError("The selected investigation requires one candidate.")
+        if self.mode is Mode.COMPARE and count < 2:
+            raise ValueError("Compare requires at least two candidates.")
+        if self.mode is Mode.POLICY_REVIEW and self.policy_version != BOUNDARY_POLICY:
+            raise ValueError("Select the supported boundary-function/v1 policy.")
+        if self.mode is not Mode.POLICY_REVIEW and self.policy_version is not None:
+            raise ValueError("Policy selection applies to Policy Review.")
+        if not 0 <= self.criterion.last_input - self.criterion.first_input < MAX_CASES:
+            raise ValueError(f"Declare an integer input range of 1–{MAX_CASES} values.")
+        if any(not code.strip() or len(code.encode("utf-8")) > MAX_SOURCE_BYTES for code in self.candidates):
+            raise ValueError(f"Each candidate must contain 1–{MAX_SOURCE_BYTES} bytes of Python source.")
+        return self
+
+
+class AppealRequest(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    inclusive_upper: int = Field(ge=-1_000_000, le=1_000_000)
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]

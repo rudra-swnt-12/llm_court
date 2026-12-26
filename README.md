@@ -1,57 +1,65 @@
 # LLM Court
 
-LLM Court is an autonomous adversarial system that forces AI to debug its own code before showing it to you.
+LLM Court records software investigations and computes outcomes from independently checked evidence. Start with **The missing boundary**, a guided synthetic case where three simulated jurors support a draft that fails a real deterministic check.
 
-## The Idea
+## Replay only
 
-The idea of this repo is that LLMs are sycophants. If you ask a standard model for a Python script with a specific (but bad) implementation, it will often write insecure or buggy code just to agree with you. The "Yes Man" failure mode creates technical debt.
+Requires Node 20.19+ or 22.12+. The replay needs no database, inference credentials, or worker.
 
-LLM Court solves this by treating code generation as a judicial process. It orchestrates a closed loop of specialized agents—a **Defense** (builder), a **Prosecution** (critic), and a **Judge** (router). The system debates the code, finds security flaws or complexity issues, and rewrites the solution iteratively until it passes the bar.
+```sh
+cd frontend
+npm ci
+npm run dev
+```
 
-It uses **LangGraph** to manage the state machine (it's a cycle, not a chain) and **Groq** to make the multi-turn debate happen in seconds rather than minutes.
+Open the Vite URL and select **Explore a guided trial**. Run `npm run build` to produce a static site in `frontend/dist`. In development, open `/#design` to see the design reference.
 
-## The Architecture
+## Owner workspace
 
-The system is a cyclic graph composed of five distinct agents:
+Requires Python 3.12, uv, Node and PostgreSQL with pgvector. The owner workspace uses a bounded Python AST verifier and requires no inference credentials.
 
-  * **The Archivist (Memory):** Before coding, it queries **PostgreSQL (pgvector)** to see if we've solved similar cases before. It injects successful precedents into the context to prevent amnesia.
-  * **The Investigator (Vision):** If you upload a screenshot, **Llama 4 Scout** extracts the structural intent (UI layout, colors) so the code matches the pixels.
-  * **The Defense (Builder):** Uses high-throughput models (GPT-OSS-20B) to draft the initial solution rapidly.
-  * **The Prosecutor (Critic):** A hostile agent (Llama 3.3 70B) prompted to find security vulns, O(n^2) complexity, and logic errors. It is explicitly forbidden from being "nice."
-  * **The Judge (Router):** Reviews the Prosecutor's argument. If valid (`guilty`), it sends the case back to Defense for a rewrite. If trivial (`acquitted`), it returns the final code to the user.
+1. Copy `.env.example` to `.env` and configure a private, randomly generated `OWNER_TOKEN`. Set `DATABASE_URL` if you use another local database.
+2. Start PostgreSQL. With Docker, run `docker compose up -d db`.
+3. Install and migrate.
 
-## Speed & Stack Hacks
+   ```sh
+   ./scripts/setup.sh
+   cd backend
+   uv run --offline --frozen alembic upgrade head
+   ```
 
-This isn't a standard RAG app. To make an adversarial loop usable, I had to optimize for extreme low latency.
+4. From `backend`, start the API and worker in separate terminals.
 
-  * **Inference:** I use **Groq LPUs** instead of GPUs. This allows Llama 3 to run at \~1000 tokens/sec. Without this, waiting for the "courtroom drama" to finish would take too long.
-  * **The Monolith:** Instead of a complex microservice DB mess, I use a single Postgres instance for *both* relational data and vector embeddings.
-  * **Package Management:** The repo uses `uv` (Rust-based) instead of pip for instant environment setups.
+   ```sh
+   uv run --offline --frozen uvicorn app.main:app --host 127.0.0.1 --port 8000
+   uv run --offline --frozen python -m app.investigations.worker
+   ```
 
-## Setup
+5. From `frontend`, run `VITE_ENABLE_OWNER_UI=true npm run dev`. Select **Investigate**, enter the owner token, and confirm the criterion before work is queued.
 
-1.  **Infrastructure:**
+The UI supports Generate, Audit, Repair, Compare and Policy Review for a bounded class of functions. It also supports repository ZIP inspection and one corrected-criterion appeal on a completed Audit or Compare case. Reports and repair patches download from the browser. The dev server proxies API traffic on loopback. A deployed owner build needs the API at the same origin under `/api`.
 
-    ```bash
-    # Starts the Postgres Monolith (Vector + SQL)
-    docker-compose up -d
-    ```
+## Verification scope
 
-2.  **Dependencies:**
+Given a named Python function and an explicit integer range of at most 128 inputs, the verifier recognizes one return expression comparing the input with an integer constant using `<` or `<=`. It compiles syntax without executing source, then interprets the supported AST shape over the declared range. Unsupported expressions produce an unknown gate. Policy Review checks syntax and compliance with `boundary-function/v1`. A passing result applies to the particular recorded gates, evidence, and hashed revision.
 
-    ```bash
-    uv sync
-    ```
+Generate creates a boundary function from the confirmed criterion. Repair changes a recognized comparison after a recorded mismatch and verifies the new revision independently. Compare uses the same criterion for every candidate and can return no preference. ZIP inspection reads UTF-8 Python sources in memory and shows top-level imports and symbols. It neither extracts to disk nor executes the contents.
 
-3.  **Run:**
+## Legacy model workflow
 
-    ```bash
-    make up
-    ```
+The deprecated `POST /api/v1/submit` endpoint retains the LangGraph drafting workflow. It requires an owner token and a configured Groq key. Provider output is advisory and this endpoint reports `INCONCLUSIVE` when independent verification has not run. Image disclosure and precedent retrieval are disabled by default. Configure provider models through the settings in `backend/app/core/config.py`.
 
-4.  **Verdict:**
-    Go to `http://localhost:8000` and submit a case (e.g., "Write a secure SQL query function"). Watch the Prosecutor attack the first draft.
+## Validation
 
-## License
+```sh
+make ci
+make eval-smoke
+cd frontend
+npm run build
+npx playwright install chromium
+npm test
+```
 
-MIT
+For the owner Playwright tests, start the API and worker on a disposable database. Run the tests with `COURT_E2E_OWNER_TOKEN` matching your local test owner token and `VITE_ENABLE_OWNER_UI=true`. Set `COURT_DEV_API_ORIGIN` if the API uses a different development port. To use an installed Chrome, set `PLAYWRIGHT_BROWSER_CHANNEL=chrome`.
+
+See [milestone status](docs/plans/STATUS.md), [traceability](docs/plans/TRACEABILITY.md), and [operating limits](docs/architecture/OPERATING-LIMITS.md).

@@ -1,58 +1,81 @@
-from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel
-from typing import Optional
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, HttpUrl, StringConstraints
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+
+from app.core.auth import require_owner
+from app.core.config import settings
 from app.court.graph import court_graph
-from app.db.session import get_db
+from app.court.lifecycle import ExecutionStatus, finish_execution
+from app.court.state import CaseFile
 from app.db.models.case import Case
-from app.services.memory import store_case_memory
+from app.db.session import get_db
 
 router = APIRouter()
+Requirement = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=16_000)]
+
 
 class CaseRequest(BaseModel):
-    query: str
-    image_url: Optional[str] = None
+    query: Requirement
+    image_url: HttpUrl | None = None
 
-@router.post("/submit")
-async def submit_case(request: CaseRequest, db: Session = Depends(get_db)):
-    print(f"New Case Received: {request.query}")
-    
-    clean_image_url = request.image_url
-    if clean_image_url and (clean_image_url.strip() == "" or clean_image_url == "string"):
-        clean_image_url = None
 
-    if clean_image_url:
-        print(f"Visual Evidence Included: {clean_image_url}")
+class LegacyResult(BaseModel):
+    verdict: str
+    final_solution: str
+    rounds: int = Field(ge=0)
+    judge_proposal: str | None
+    verification_status: str = "NOT_RUN"
 
-    db_case = Case(query=request.query, status="processing")
-    db.add(db_case)
-    db.commit()
-    db.refresh(db_case)
 
-    initial_state = {
-        "original_query": request.query,
-        "image_url": clean_image_url,
-        "revision_count": 0,
-        "relevant_context": "" 
-    }
-    
+@router.post("/submit", deprecated=True, dependencies=[Depends(require_owner)])
+def submit_case(request: CaseRequest, db: Annotated[Session, Depends(get_db)]) -> LegacyResult:
+    if settings.GROQ_API_KEY is None:
+        raise HTTPException(503, "Remote inference is not configured.")
+    if request.image_url and not settings.ENABLE_IMAGE_ANALYSIS:
+        raise HTTPException(409, "Image disclosure to the provider is disabled.")
+    if request.image_url and request.image_url.scheme != "https":
+        raise HTTPException(422, "Image URLs must use HTTPS.")
+
+    case = Case(query=request.query, status=ExecutionStatus.RUNNING, is_guilty=None)
     try:
-        final_state = await court_graph.ainvoke(initial_state)
-        
-        db_case.verdict = final_state.get("verdict")
-        db_case.solution = final_state.get("proposed_solution")
-        db_case.status = "closed"
+        db.add(case)
+        db.flush()
+        case_id = case.id
         db.commit()
-        if final_state.get("proposed_solution"):
-            memory_text = f"Query: {request.query}\nSolution: {final_state.get('proposed_solution')}"
-            store_case_memory(db, db_case.id, memory_text)
-        
-        return {
-            "verdict": final_state.get("verdict"),
-            "final_solution": final_state.get("proposed_solution"),
-            "rounds": final_state.get("revision_count", 0)
-        }
-    except Exception as e:
-        print(f"Error: {e}")
+    except SQLAlchemyError:
         db.rollback()
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(503, "Case storage unavailable.") from None
+
+    initial: CaseFile = {
+        "original_query": request.query,
+        "image_url": str(request.image_url) if request.image_url else None,
+        "revision_count": 0,
+    }
+    try:
+        result = court_graph.invoke(initial)
+        case.verdict = "INCONCLUSIVE"
+        case.solution = result["proposed_solution"]
+        case.rounds = result["revision_count"]
+        case.status = finish_execution(case.status, ExecutionStatus.COMPLETED)
+        db.commit()
+    except Exception:  # noqa: BLE001 - normalize provider and graph failures at the API boundary
+        db.rollback()
+        try:
+            failed = db.get(Case, case_id)
+            if failed is not None:
+                failed.status = finish_execution(failed.status, ExecutionStatus.FAILED)
+                failed.verdict = "MISTRIAL"
+                db.commit()
+        except (SQLAlchemyError, ValueError):
+            db.rollback()
+        raise HTTPException(500, "Investigation failed.") from None
+
+    return LegacyResult(
+        verdict="INCONCLUSIVE",
+        final_solution=result["proposed_solution"],
+        rounds=result["revision_count"],
+        judge_proposal=result.get("judge_proposal"),
+    )

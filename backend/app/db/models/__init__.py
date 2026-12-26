@@ -1,1 +1,1 @@
-from .case import Case
+from .case import Case as Case
