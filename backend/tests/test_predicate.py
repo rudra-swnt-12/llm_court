@@ -33,3 +33,22 @@ def test_membership_is_bounded_to_static_integer_collections():
     nonmembership = "def eligible(n):\n    return n not in [19, 20]"
     assert verify_predicate(nonmembership, "REV-015", CRITERION, allow_membership=True).outcome is Outcome.ACQUITTED
     assert verify_predicate(membership, "REV-016", CRITERION).outcome is Outcome.INCONCLUSIVE
+
+
+def test_static_match_literal_branches_and_default_are_verified_by_v3_only():
+    from app.verification.predicate import verify_profile
+
+    program = """def eligible(n):
+    match n:
+        case 16 | 17 | 18:
+            return True
+        case _:
+            return False
+"""
+    report = verify_profile(program, "REV-017", CRITERION, "predicate_literal_match")
+    assert report.outcome is Outcome.ACQUITTED and report.evidence[-1].tool == "python-ast-predicate/v3"
+    assert verify_profile(program, "REV-017", CRITERION, "predicate_membership").outcome is Outcome.INCONCLUSIVE
+    revised = program.replace("16 | 17 | 18", "16 | 17")
+    assert verify_profile(revised, "REV-018", CRITERION, "predicate_literal_match").outcome is Outcome.REVISION_REQUIRED
+    guarded = program.replace("case _:", "case _ if helper(n):")
+    assert verify_profile(guarded, "REV-019", CRITERION, "predicate_literal_match").outcome is Outcome.INCONCLUSIVE

@@ -79,7 +79,33 @@ def predicate(expression: ast.AST, parameter: str, allow_membership: bool) -> Pr
             raise UnsupportedPredicate
 
 
-def return_statements(body: list[ast.stmt], parameter: str, allow_membership: bool) -> Predicate:
+def pattern_literals(pattern: ast.pattern) -> tuple[int, ...]:
+    match pattern:
+        case ast.MatchOr(patterns=parts):
+            return tuple(value for part in parts for value in pattern_literals(part))
+        case ast.MatchValue(value=ast.Constant(value=int() as value)) if type(value) is int and abs(value) <= 1_000_000:
+            return (value,)
+        case ast.MatchValue(value=ast.UnaryOp(op=ast.USub(), operand=ast.Constant(value=int() as value))) if type(value) is int and abs(value) <= 1_000_000:
+            return (-value,)
+        case _:
+            raise UnsupportedPredicate
+
+
+def match_statements(cases: list[ast.match_case], parameter: str, allow_membership: bool) -> Predicate:
+    default = cases[-1]
+    if (not isinstance(default.pattern, ast.MatchAs) or default.pattern.pattern is not None
+            or default.pattern.name is not None or any(case.guard is not None for case in cases)):
+        raise UnsupportedPredicate
+    fallback = return_statements(default.body, parameter, allow_membership, allow_match=True)
+    choices: dict[int, Predicate] = {}
+    for case in cases[:-1]:
+        evaluate = return_statements(case.body, parameter, allow_membership, allow_match=True)
+        for value in pattern_literals(case.pattern):
+            choices.setdefault(value, evaluate)
+    return lambda value: choices.get(value, fallback)(value)
+
+
+def return_statements(body: list[ast.stmt], parameter: str, allow_membership: bool, allow_match: bool) -> Predicate:
     match body:
         case [ast.Return(value=expression)] if expression is not None:
             return predicate(expression, parameter, allow_membership)
@@ -87,14 +113,16 @@ def return_statements(body: list[ast.stmt], parameter: str, allow_membership: bo
             if otherwise and remaining:
                 raise UnsupportedPredicate
             test = predicate(condition, parameter, allow_membership)
-            yes = return_statements(when_true, parameter, allow_membership)
-            no = return_statements(otherwise or remaining, parameter, allow_membership)
+            yes = return_statements(when_true, parameter, allow_membership, allow_match)
+            no = return_statements(otherwise or remaining, parameter, allow_membership, allow_match)
             return lambda value: yes(value) if test(value) else no(value)
+        case [ast.Match(subject=ast.Name(id=name), cases=cases)] if allow_match and name == parameter:
+            return match_statements(cases, parameter, allow_membership)
         case _:
             raise UnsupportedPredicate
 
 
-def interpret(source: str, function: str, allow_membership: bool) -> Predicate:
+def interpret(source: str, function: str, allow_membership: bool, allow_match: bool) -> Predicate:
     tree = ast.parse(source)
     if sum(1 for _ in ast.walk(tree)) > 96:
         raise UnsupportedPredicate
@@ -108,12 +136,14 @@ def interpret(source: str, function: str, allow_membership: bool) -> Predicate:
                 and isinstance(body[0].value.value, str)
             ):
                 body = body[1:]
-            return return_statements(body, arg, allow_membership)
+            return return_statements(body, arg, allow_membership, allow_match)
         case _:
             raise UnsupportedPredicate
 
 
-def verify_predicate(source: str, revision_id: str, criterion: BoundaryCriterion, *, allow_membership: bool = False) -> Verification:
+def verify_predicate(
+    source: str, revision_id: str, criterion: BoundaryCriterion, *, allow_membership: bool = False, allow_match: bool = False,
+) -> Verification:
     baseline = verify_boundary(source, revision_id, criterion)
     syntax, boundary = baseline.gates
     if syntax.status is not GateStatus.PASS or boundary.status is not GateStatus.UNKNOWN:
@@ -121,7 +151,7 @@ def verify_predicate(source: str, revision_id: str, criterion: BoundaryCriterion
     if not 0 <= criterion.last_input - criterion.first_input < MAX_CASES:
         return baseline
     try:
-        evaluate = interpret(source, criterion.function, allow_membership)
+        evaluate = interpret(source, criterion.function, allow_membership, allow_match)
     except (UnsupportedPredicate, RecursionError):
         return baseline
 
@@ -129,9 +159,10 @@ def verify_predicate(source: str, revision_id: str, criterion: BoundaryCriterion
         input=value, expected=value <= criterion.inclusive_upper, observed=evaluate(value),
     ) for value in range(criterion.first_input, criterion.last_input + 1))
     failures = sum(row.expected != row.observed for row in observations)
+    version = 3 if allow_match else 2 if allow_membership else 1
     evidence = Evidence(
         id=f"{revision_id}:predicate", revision_id=baseline.revision_id, content_hash=baseline.content_hash,
-        tool="python-ast-predicate/v2" if allow_membership else "python-ast-predicate/v1", summary=f"{failures} mismatches over {len(observations)} confirmed inputs.",
+        tool=f"python-ast-predicate/v{version}", summary=f"{failures} mismatches over {len(observations)} confirmed inputs.",
         observations=observations,
     )
     gates = (syntax, boundary.model_copy(update={
@@ -143,6 +174,7 @@ def verify_predicate(source: str, revision_id: str, criterion: BoundaryCriterion
 
 
 def verify_profile(source: str, revision_id: str, criterion: BoundaryCriterion, profile: str) -> Verification:
-    if profile in {"predicate", "predicate_membership"}:
-        return verify_predicate(source, revision_id, criterion, allow_membership=profile == "predicate_membership")
+    if profile in {"predicate", "predicate_membership", "predicate_literal_match"}:
+        return verify_predicate(source, revision_id, criterion,
+                                allow_membership=profile != "predicate", allow_match=profile == "predicate_literal_match")
     return verify_boundary(source, revision_id, criterion)
