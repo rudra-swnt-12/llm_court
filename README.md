@@ -80,3 +80,18 @@ make ci eval-smoke eval-offline
 ```
 
 The offline experiment is synthetic. It reports development or fixture holdout outcomes separately from any live result. See [milestone status](docs/plans/STATUS.md), [offline protocol](docs/plans/M11.md) and [live pilot proposal](docs/plans/M11-LIVE-PILOT.md). The comprehensive frontend redesign is deferred to a separate approved phase.
+
+## Backend readiness
+
+The owner runs use a typed LangGraph and keep each completed stage under a fenced PostgreSQL lease. Select Summary, Standard, High Court or Custom. The result shows why the jury ran or was skipped. Add up to three supplemental criteria for the same function. The predicate verifier supports bounded comparisons, Boolean operators, conditional expressions and a limited return-only branch grammar without executing candidate code.
+
+The sealed owner result exposes stable graph nodes and raw retained event sequence IDs. You can file an objection against retained evidence and a counterargument against an objection. Review appeals retain the original verdict and open a new confirmed trial. Evidence exclusion affects future precedent retrieval. It does not remove or rewrite historical evidence.
+
+```sh
+make ci eval-smoke eval-offline
+./scripts/api-types.sh --check
+cd backend
+uv run --offline --frozen python -m app.research.live_smoke
+```
+
+The smoke command above prints the plan and cannot contact a provider. The [smoke proposal](docs/plans/M11-LIVE-READINESS-SMOKE.md) specifies the exact approval and zero-spend conditions. The owner worker continues to use offline assessments and disabled runtime isolation.

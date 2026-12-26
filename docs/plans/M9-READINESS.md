@@ -1,19 +1,57 @@
 # Live intelligence readiness execution plan
 
 ## Purpose
-Move owner investigations onto a typed LangGraph lifecycle with resumable nodes and explainable routing. Preserve the bounded offline baseline and sealed replay. Prepare a separately approved, zero-spend live smoke.
+
+An owner can confirm a versioned set of criteria, choose a trial profile, inspect the court's recorded actions and file a scoped objection or appeal. A replacement worker can resume from the last committed agent stage.
 
 ## Progress
-- 2026-12-26 — Verified clean local branch and accepted baseline c40e6a4.
-- Completed — Separated and checkpointed examination, verification, challenge, repair, routing, deliberation and verdict stages.
-- Completed — Added criterion sets, typed graph and timeline inspection, filings, provider safeguards and an expanded offline experiment.
-- Validated — 48 backend tests and 12 browser tests passed. A disposable PostgreSQL instance preserved a baseline verdict through migration and a replacement process reused four completed nodes before sealing once.
 
-## Discoveries and decisions
-The sealed-result checkpoint survives a failure after computation, but the previous owner workflow had no intermediate durable state. Keep it as the final publication boundary. Use the confirmed SQL trial envelope as the authority, retain intermediate sealed updates per real graph node, and resume without crossing lease fences. The deprecated legacy graph remains a draft/advice compatibility path.
+- [x] 2026-12-26 — Verified the clean local development branch and accepted baseline `c40e6a4`.
+- [x] 2026-12-26 — Introduced typed LangGraph stages, durable checkpoints, trial profiles and routing explanations.
+- [x] 2026-12-26 — Added criterion sets, typed inspection, filings, provider safeguards and a larger offline experiment.
+- [x] 2026-12-26 — Passed 48 backend and 12 browser tests, checked PostgreSQL migration and resumed a trial across two processes.
 
-## Work and validation
-Implement and exercise each slice locally. Run `make ci eval-smoke eval-offline`, OpenAPI drift checks, migration dry validation on PostgreSQL and browser regression before reporting. Prove a restarted worker reuses an intermediate checkpoint while a stale worker cannot change it.
+## Surprises and discoveries
 
-## Recovery, artifacts and dependencies
-Preserve prior migration heads, historical result readers, and local branch ancestry. Use compatible PostgreSQL tables with append-once durable node records, no new local model downloads, and contract tests using offline fake providers. External inference and isolation, stage-nine design, publishing and deployment are outside this approval.
+The existing sealed-result checkpoint survived failures after computation. Recovery before computation finished required individual graph-stage records. A two-process PostgreSQL check demonstrated reuse of four records and a single final publication.
+
+## Decision log
+
+- 2026-12-26 — Treat the confirmed SQL scope as authoritative. Key durable node updates to the trial and node, and write the corresponding event under the same lease-fenced transaction.
+- 2026-12-26 — Keep the legacy advisory graph available for compatibility. Confirmed owner trials use the new graph.
+- 2026-12-26 — Keep remote inference separate from owner trials until explicit disclosure and live-smoke approval.
+
+## Outcomes and retrospective
+
+The offline owner lifecycle, versioned criterion sets and inspection contracts are available on the development branch. Remaining live, isolation and research limits are recorded in [the delivery report](READINESS-DELIVERY.md).
+
+## Context and orientation
+
+`app/investigations/agent_graph.py` defines the typed graph and routing. `checkpoints.py` connects the graph to the SQL lease. A sealed result is the immutable, published court record for a trial. `events.py` defines the shared event envelope. `graph_view.py` builds the graph projection from recorded artifacts.
+
+## Plan of work
+
+Apply additive migrations, run confirmed trials through the worker and compare the graph and timeline with the sealed record. Use offline synthetic fixtures and mock transports to validate independent research runs.
+
+## Concrete steps
+
+- Run `make ci eval-smoke eval-offline` from the repository root and expect passing lint, types, backend tests and five reference fixtures.
+- Run `./scripts/api-types.sh --check` and `npm run build` from the repository root and frontend respectively.
+- Compare migration head `d472dc727c89` with `b2d42fca910e` on disposable PostgreSQL and run `alembic check` at the new head.
+- Run `npm test` from the frontend against the local API, database and worker, with the owner key provided only at runtime.
+
+## Validation and acceptance
+
+A failed confirmed criterion blocks the verdict. A constrained profile records the reason for skipping synthetic jury work. A replacement worker reuses completed stages and seals once. Owner browser tests exercise criterion confirmation, objections, timeline and graph inspection.
+
+## Idempotence and recovery
+
+A stale lease cannot append checkpoints or seal a result. Prior valid checkpoints remain readable and keep their recorded event identities. Before schema rollback, preserve and verify a database backup containing new records.
+
+## Artifacts and notes
+
+The [delivery report](READINESS-DELIVERY.md) records the tests, migration sequence, experimental denominators and remaining gates. Provider execution requires separate authorization under the [smoke proposal](M11-LIVE-READINESS-SMOKE.md).
+
+## Interfaces and dependencies
+
+The worker uses existing LangGraph, Pydantic, SQLAlchemy and PostgreSQL dependencies. The owner frontend consumes generated OpenAPI definitions. The existing replay fixture is emitted in the same typed event format as the live owner timeline.

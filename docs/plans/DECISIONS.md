@@ -24,3 +24,12 @@
 - 2026-12-26 · Counterfactual variants change one declared presentation field. The unchanged repeat bypasses cache. Synthetic profiles are kept distinct by model version and never substitute for live evidence.
 - 2026-12-26 · The owner worker seals a completed bounded calculation before publication. A new fence can recover the prepared record. Pausing or canceling prevents the old lease from publishing.
 - 2026-12-26 · Authenticated intelligence and research views use OpenAPI-generated frontend types. Existing bearer clients remain supported. Browser owner writes use a restricted HTTP-only same-origin session. The exported summary is constructed from an explicit allowlist.
+
+## Live readiness decisions
+
+- 2026-12-26 · Keep this phase on the local development branch. Network inference and runtime isolation remain separate approval gates.
+- 2026-12-26 · Use the shared owner LangGraph for both the worker and offline evaluator, while preserving the legacy advisory endpoint as a distinct compatibility surface. SQL node updates are sealed under an active lease and replayed once per stage on recovery.
+- 2026-12-26 · All confirmed criteria are conjunctive. Supplemental gates reference their own immutable criterion fingerprint. Broader Python verification remains a bounded AST interpreter.
+- 2026-12-26 · Filings are append-only owner statements. They never rewrite a sealed verdict. Evidence and objection review appeals create a new linked trial. Invalidations suppress future precedence without modifying original evidence.
+- 2026-12-26 · Current remote readiness is an isolated, sanitized smoke with one compatible provider and two families. Require an approval digest, verified free-tier attestation and a new run ID. Unknown transport usage conservatively retains its reservation.
+- 2026-12-26 · Keep research v1 reproducible. Research v2 grows the synthetic holdout and quarantines ablations to the offline runner. Ordinary owner graphs retain mandatory policy and evidence gates.
