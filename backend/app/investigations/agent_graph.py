@@ -32,7 +32,7 @@ from app.verification.boundary import (
     verify_boundary,
 )
 from app.verification.isolation import DisabledIsolation, ExecutionRequest
-from app.verification.predicate import verify_predicate
+from app.verification.predicate import verify_profile
 from app.verification.symbolic import prove_boundary
 
 type ResearchAblation = Literal["none", "lex_policy", "defeasible", "argumentation", "symbolic"]
@@ -163,8 +163,8 @@ def verify_source(state: GraphState, source: str, index: int, parent_id: str | N
     criterion = state["exam"].criterion.value
     revision_id = f"REV-{index:03d}"
     report = (
-        verify_predicate(source, revision_id, criterion) if request.verifier_profile == "predicate"
-        else verify_boundary(source, revision_id, criterion, policy_review=request.mode is Mode.POLICY_REVIEW)
+        verify_boundary(source, revision_id, criterion, policy_review=True) if request.mode is Mode.POLICY_REVIEW
+        else verify_profile(source, revision_id, criterion, request.verifier_profile)
     )
     revision = Revision(
         id=revision_id, source=source, content_hash=report.content_hash,
@@ -175,10 +175,7 @@ def verify_source(state: GraphState, source: str, index: int, parent_id: str | N
     all_evidence = report.evidence
     for position, extra in enumerate(state["exam"].additional, start=2):
         selected = scope.model_copy(update={"criterion": extra, "additional_criteria": ()})
-        original = (
-            verify_predicate(source, revision_id, extra.value) if request.verifier_profile == "predicate"
-            else verify_boundary(source, revision_id, extra.value)
-        )
+        original = verify_profile(source, revision_id, extra.value, request.verifier_profile)
         prefix = f"C{position}:"
         mapping = {item.id: f"{revision_id}:{prefix}{item.id.split(':', 1)[-1]}" for item in original.evidence}
         annotated = original.model_copy(update={
@@ -247,7 +244,7 @@ def route_jury(state: GraphState) -> NodeUpdate:
     unknown = any(item.status is GateStatus.UNKNOWN for item in challenges)
     verified_failure = any(item.status is GateStatus.FAIL for item in challenges)
     competing = len(state["checked"].revisions) > 1
-    complexity = inputs >= 48 or request.verifier_profile == "predicate"
+    complexity = inputs >= 48 or request.verifier_profile != "comparison"
     factors = tuple(name for name, active in (
         ("verification_unknown", unknown), ("verified_failure", verified_failure), ("competing_candidates", competing),
         ("complexity", complexity), ("advisory_attached", state["inputs"].legacy_advice is not None),

@@ -22,3 +22,14 @@ def test_bounded_control_flow_chained_comparison_and_conditional():
     assert verify_predicate(program, "REV-010", CRITERION).outcome is Outcome.ACQUITTED
     unsupported = "def eligible(age):\n    for v in []:\n        return False\n    return True"
     assert verify_predicate(unsupported, "REV-011", CRITERION).outcome is Outcome.INCONCLUSIVE
+
+
+def test_membership_is_bounded_to_static_integer_collections():
+    membership = "def eligible(n):\n    return n in (16, 17, 18)"
+    assert verify_predicate(membership, "REV-012", CRITERION, allow_membership=True).outcome is Outcome.ACQUITTED
+    assert verify_predicate(membership.replace("(16, 17, 18)", "[16, 17]"), "REV-013",
+                            CRITERION, allow_membership=True).outcome is Outcome.REVISION_REQUIRED
+    assert verify_predicate(membership.replace("17", "helper()"), "REV-014", CRITERION, allow_membership=True).outcome is Outcome.INCONCLUSIVE
+    nonmembership = "def eligible(n):\n    return n not in [19, 20]"
+    assert verify_predicate(nonmembership, "REV-015", CRITERION, allow_membership=True).outcome is Outcome.ACQUITTED
+    assert verify_predicate(membership, "REV-016", CRITERION).outcome is Outcome.INCONCLUSIVE

@@ -44,22 +44,34 @@ def integer(expression: ast.AST, parameter: str) -> Integer:
             raise UnsupportedPredicate
 
 
-def predicate(expression: ast.AST, parameter: str) -> Predicate:
+def predicate(expression: ast.AST, parameter: str, allow_membership: bool) -> Predicate:
     match expression:
+        case ast.Compare(left=left, ops=[ast.In() | ast.NotIn() as operation],
+                         comparators=[ast.Tuple(elts=items) | ast.List(elts=items)]) if allow_membership:
+            if len(items) > MAX_CASES:
+                raise UnsupportedPredicate
+            literals = []
+            for item in items:
+                if any(isinstance(node, ast.Name) for node in ast.walk(item)):
+                    raise UnsupportedPredicate
+                literals.append(integer(item, parameter)(0))
+            member = integer(left, parameter)
+            expected = isinstance(operation, ast.In)
+            return lambda value: (member(value) in literals) == expected
         case ast.Compare(left=left, ops=operations, comparators=rest) if all(type(op) in COMPARISONS for op in operations):
             operands = tuple(integer(item, parameter) for item in (left, *rest))
             pairs = tuple(zip(operands[:-1], (COMPARISONS[type(op)] for op in operations), operands[1:], strict=True))
             return lambda value: all(compare(a(value), b(value)) for a, compare, b in pairs)
         case ast.IfExp(test=condition, body=when_true, orelse=when_false):
-            test, yes, no = predicate(condition, parameter), predicate(when_true, parameter), predicate(when_false, parameter)
+            test, yes, no = predicate(condition, parameter, allow_membership), predicate(when_true, parameter, allow_membership), predicate(when_false, parameter, allow_membership)
             return lambda value: yes(value) if test(value) else no(value)
         case ast.Constant(value=bool() as literal):
             return lambda _value: literal
         case ast.UnaryOp(op=ast.Not(), operand=operand):
-            evaluate = predicate(operand, parameter)
+            evaluate = predicate(operand, parameter, allow_membership)
             return lambda value: not evaluate(value)
         case ast.BoolOp(op=ast.And() | ast.Or() as logic, values=values):
-            operands = tuple(predicate(value, parameter) for value in values)
+            operands = tuple(predicate(value, parameter, allow_membership) for value in values)
             if isinstance(logic, ast.And):
                 return lambda value: all(operand(value) for operand in operands)
             return lambda value: any(operand(value) for operand in operands)
@@ -67,22 +79,22 @@ def predicate(expression: ast.AST, parameter: str) -> Predicate:
             raise UnsupportedPredicate
 
 
-def return_statements(body: list[ast.stmt], parameter: str) -> Predicate:
+def return_statements(body: list[ast.stmt], parameter: str, allow_membership: bool) -> Predicate:
     match body:
         case [ast.Return(value=expression)] if expression is not None:
-            return predicate(expression, parameter)
+            return predicate(expression, parameter, allow_membership)
         case [ast.If(test=condition, body=when_true, orelse=otherwise), *remaining]:
             if otherwise and remaining:
                 raise UnsupportedPredicate
-            test = predicate(condition, parameter)
-            yes = return_statements(when_true, parameter)
-            no = return_statements(otherwise or remaining, parameter)
+            test = predicate(condition, parameter, allow_membership)
+            yes = return_statements(when_true, parameter, allow_membership)
+            no = return_statements(otherwise or remaining, parameter, allow_membership)
             return lambda value: yes(value) if test(value) else no(value)
         case _:
             raise UnsupportedPredicate
 
 
-def interpret(source: str, function: str) -> Predicate:
+def interpret(source: str, function: str, allow_membership: bool) -> Predicate:
     tree = ast.parse(source)
     if sum(1 for _ in ast.walk(tree)) > 96:
         raise UnsupportedPredicate
@@ -96,12 +108,12 @@ def interpret(source: str, function: str) -> Predicate:
                 and isinstance(body[0].value.value, str)
             ):
                 body = body[1:]
-            return return_statements(body, arg)
+            return return_statements(body, arg, allow_membership)
         case _:
             raise UnsupportedPredicate
 
 
-def verify_predicate(source: str, revision_id: str, criterion: BoundaryCriterion) -> Verification:
+def verify_predicate(source: str, revision_id: str, criterion: BoundaryCriterion, *, allow_membership: bool = False) -> Verification:
     baseline = verify_boundary(source, revision_id, criterion)
     syntax, boundary = baseline.gates
     if syntax.status is not GateStatus.PASS or boundary.status is not GateStatus.UNKNOWN:
@@ -109,7 +121,7 @@ def verify_predicate(source: str, revision_id: str, criterion: BoundaryCriterion
     if not 0 <= criterion.last_input - criterion.first_input < MAX_CASES:
         return baseline
     try:
-        evaluate = interpret(source, criterion.function)
+        evaluate = interpret(source, criterion.function, allow_membership)
     except (UnsupportedPredicate, RecursionError):
         return baseline
 
@@ -119,7 +131,7 @@ def verify_predicate(source: str, revision_id: str, criterion: BoundaryCriterion
     failures = sum(row.expected != row.observed for row in observations)
     evidence = Evidence(
         id=f"{revision_id}:predicate", revision_id=baseline.revision_id, content_hash=baseline.content_hash,
-        tool="python-ast-predicate/v1", summary=f"{failures} mismatches over {len(observations)} confirmed inputs.",
+        tool="python-ast-predicate/v2" if allow_membership else "python-ast-predicate/v1", summary=f"{failures} mismatches over {len(observations)} confirmed inputs.",
         observations=observations,
     )
     gates = (syntax, boundary.model_copy(update={
@@ -128,3 +140,9 @@ def verify_predicate(source: str, revision_id: str, criterion: BoundaryCriterion
     return baseline.model_copy(update={
         "gates": gates, "evidence": (*baseline.evidence, evidence), "outcome": adjudicate(gates),
     })
+
+
+def verify_profile(source: str, revision_id: str, criterion: BoundaryCriterion, profile: str) -> Verification:
+    if profile in {"predicate", "predicate_membership"}:
+        return verify_predicate(source, revision_id, criterion, allow_membership=profile == "predicate_membership")
+    return verify_boundary(source, revision_id, criterion)

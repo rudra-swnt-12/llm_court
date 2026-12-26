@@ -57,7 +57,7 @@ class InvestigationRequest(BaseModel):
     offline_deliberation: bool = False
     trial_profile: TrialProfile = TrialProfile.SUMMARY
     advisory_call_cap: int | None = Field(default=None, ge=0, le=6)
-    verifier_profile: Literal["comparison", "predicate"] = "comparison"
+    verifier_profile: Literal["comparison", "predicate", "predicate_membership"] = "comparison"
 
     @field_validator("source_path")
     @classmethod

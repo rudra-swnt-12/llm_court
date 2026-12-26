@@ -33,8 +33,7 @@ from app.investigations.graph_view import EntityKind
 from app.investigations.ledger import OracleTier, RunStatus, fingerprint
 from app.investigations.models import Investigation
 from app.investigations.trials import read_ledger
-from app.verification.boundary import verify_boundary
-from app.verification.predicate import verify_predicate
+from app.verification.predicate import verify_profile
 
 router = APIRouter()
 Viewer = Annotated[Principal | None, Depends(read_principal)]
@@ -252,8 +251,7 @@ def bounded_validation(case: Investigation, proposal: EvidenceProposal, db: Sess
     revision = next((revision for revision in ledger.revisions if revision.id == proposal.revision_id), None)
     if criterion is None or revision is None:
         return None
-    check = verify_predicate if criterion.verifier_profile == "predicate" else verify_boundary
-    result = check(revision.source, revision.id, criterion.value)
+    result = verify_profile(revision.source, revision.id, criterion.value, criterion.verifier_profile)
     matching = [item for item in ledger.evidence if item.run_status is RunStatus.COMPLETED
                 and item.oracle is OracleTier.CONFIRMED_CRITERION and item.criterion_digest == criterion.digest
                 and item.revision_id == revision.id and item.content_hash == revision.content_hash]
