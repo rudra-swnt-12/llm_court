@@ -172,3 +172,50 @@ def test_byok_write_only_credential_and_isolated_metadata_usage(tenants, monkeyp
     assert alice.delete(url, headers=origin).status_code == 204
     assert not alice.get(url).json()["configured"]
     assert alice.get(url).json()["metadata_checks_today"] == 1
+
+
+def publish_case(owner, case_id, **fields):
+    path = f"{API}/cases/{case_id}/publication"
+    data = {"title": "Boundary policy case", **fields}
+    preview = owner.post(path + "/preview", headers={"Origin": BASE}, json=data)
+    assert preview.status_code == 200, preview.text
+    response = owner.put(path, headers={"Origin": BASE}, json={
+        **data, "digest": preview.json()["digest"], "confirm": True,
+    })
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_publication_requires_preview_redacts_and_revokes(tenants):
+    alice, bob, engine, _ = tenants
+    assert sign_in(alice, "alice").status_code == 204
+    case_id = create(alice)
+    value = seal(alice, engine, case_id)
+    path = f"{API}/public-cases/{case_id}"
+    with TestClient(app, base_url=BASE) as guest:
+        assert guest.get(path).status_code == 404
+        assert alice.get(API + "/my-cases?visibility=PRIVATE").json()[0]["id"] == case_id
+        bogus = alice.put(f"{API}/cases/{case_id}/publication", headers={"Origin": BASE},
+                          json={"title": "Wrong", "digest": "0" * 64, "confirm": True})
+        assert bogus.status_code == 409
+        snapshot = publish_case(alice, case_id)
+        assert guest.get(path).json() == snapshot
+        assert guest.get(path + "/graph").json() == snapshot["graph"]
+        assert guest.get(path + "/replay").json() == snapshot["timeline"]
+        assert guest.get(path + "/export").headers["cache-control"] == "no-store"
+        assert len(guest.get(API + "/public-cases?q=boundary&mode=AUDIT&verdict=GUILTY_REVISION_REQUIRED").json()) == 1
+        assert guest.get(API + "/public-cases?verdict=ACQUITTED").json() == []
+        assert snapshot["revisions"][0]["source"] is None
+        assert snapshot["graph"]["trial_id"] == value.id
+        for forbidden in ("supersedes_id", "source_path", "legacy_advice", "deliberation", "hidden", "owner_id"):
+            assert forbidden not in guest.get(path).text
+        assert alice.get(API + "/my-cases?visibility=PUBLIC").json()[0]["id"] == case_id
+        assert sign_in(bob, "bob").status_code == 204
+        assert bob.get(API + "/my-cases").json() == []
+        assert bob.get(f"{API}/cases/{case_id}/trial").status_code == 404
+        assert bob.delete(f"{API}/cases/{case_id}/publication", headers={"Origin": BASE}).status_code == 404
+        assert alice.delete(f"{API}/cases/{case_id}/publication", headers={"Origin": BASE}).status_code == 204
+        for suffix in ("", "/graph", "/replay", "/export"):
+            assert guest.get(path + suffix).status_code == 404
+        assert guest.get(API + "/public-cases").json() == []
+        assert alice.get(f"{API}/cases/{case_id}/trial").status_code == 200

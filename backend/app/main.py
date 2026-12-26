@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.accounts.auth import router as account_router
 from app.accounts.providers import router as provider_router
 from app.api.v1.endpoints import cases, investigations, repository, research
+from app.community.publication import router as publication_router
 from app.core.auth import router as session_router
 from app.core.config import settings
 from app.db.session import SessionLocal
@@ -30,6 +31,7 @@ async def invalid_request(request: Request, exc: RequestValidationError) -> JSON
     return JSONResponse({"detail": errors}, status_code=422, headers={"Cache-Control": "no-store"})
 
 
+app.include_router(publication_router, prefix=settings.API_V1_STR, tags=["Case publication"])
 app.include_router(provider_router, prefix=settings.API_V1_STR, tags=["Provider settings"])
 app.include_router(account_router, prefix=settings.API_V1_STR, tags=["Accounts"])
 app.include_router(session_router, prefix=settings.API_V1_STR, tags=["Owner session"])

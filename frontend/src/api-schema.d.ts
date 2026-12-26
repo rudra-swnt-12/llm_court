@@ -4,6 +4,143 @@
  */
 
 export interface paths {
+    "/api/v1/my-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Cases */
+        get: operations["my_cases_api_v1_my_cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/publication/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_v1_cases__case_id__publication_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Publish */
+        put: operations["publish_api_v1_cases__case_id__publication_put"];
+        post?: never;
+        /** Withdraw */
+        delete: operations["withdraw_api_v1_cases__case_id__publication_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Cases */
+        get: operations["public_cases_api_v1_public_cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-cases/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Public */
+        get: operations["get_public_api_v1_public_cases__case_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-cases/{case_id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Public Graph */
+        get: operations["get_public_graph_api_v1_public_cases__case_id__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-cases/{case_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Public Replay */
+        get: operations["get_public_replay_api_v1_public_cases__case_id__replay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public-cases/{case_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Public */
+        get: operations["export_public_api_v1_public_cases__case_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/providers/groq": {
         parameters: {
             query?: never;
@@ -570,12 +707,40 @@ export interface components {
             /** Inclusive Upper */
             inclusive_upper: number;
         };
+        /** CasePreview */
+        CasePreview: {
+            /** Digest */
+            digest: string;
+            case: components["schemas"]["PublicCase"];
+        };
         /** CaseRequest */
         CaseRequest: {
             /** Query */
             query: string;
             /** Image Url */
             image_url?: string | null;
+        };
+        /** ConfirmPublication */
+        ConfirmPublication: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Include Source
+             * @default false
+             */
+            include_source: boolean;
+            /** Digest */
+            digest: string;
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
         };
         /** CriterionVersion */
         CriterionVersion: {
@@ -1017,6 +1182,20 @@ export interface components {
              */
             authority: "OWNER_STATEMENT";
         };
+        /** PersonalCase */
+        PersonalCase: {
+            /** Id */
+            id: string;
+            mode: components["schemas"]["Mode"];
+            state: components["schemas"]["State"];
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "PRIVATE" | "PUBLIC";
+            /** Label */
+            label: string;
+        };
         /** PolicyProof */
         PolicyProof: {
             /** Version */
@@ -1100,6 +1279,88 @@ export interface components {
             last_validation?: string | null;
             /** Metadata Validation Enabled */
             metadata_validation_enabled: boolean;
+        };
+        /** PublicCase */
+        PublicCase: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            mode: components["schemas"]["Mode"];
+            /** Verdicts */
+            verdicts: string[];
+            /** Criteria */
+            criteria: components["schemas"]["CriterionVersion"][];
+            /** Revisions */
+            revisions: components["schemas"]["PublicRevision"][];
+            /** Evidence */
+            evidence: components["schemas"]["PublicEvidence"][];
+            graph: components["schemas"]["TrialGraphView"];
+            /** Timeline */
+            timeline: components["schemas"]["TrialEvent"][];
+        };
+        /** PublicCaseSummary */
+        PublicCaseSummary: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            mode: components["schemas"]["Mode"];
+            /** Verdicts */
+            verdicts: string[];
+            /** Published At */
+            published_at: number;
+        };
+        /** PublicEvidence */
+        PublicEvidence: {
+            /** Id */
+            id: string;
+            /** Revision Id */
+            revision_id: string;
+            /** Criterion Digest */
+            criterion_digest: string;
+            /** Gate Id */
+            gate_id: string;
+            /** Oracle */
+            oracle: string;
+            /** State */
+            state: string;
+            /** Result */
+            result: string;
+            /** Source Line */
+            source_line: number | null;
+        };
+        /** PublicRevision */
+        PublicRevision: {
+            /** Id */
+            id: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Outcome */
+            outcome: string;
+            /** Gates */
+            gates: components["schemas"]["Gate"][];
+            /** Source */
+            source?: string | null;
+        };
+        /** PublicationInput */
+        PublicationInput: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Include Source
+             * @default false
+             */
+            include_source: boolean;
         };
         /** RedactedReport */
         RedactedReport: {
@@ -1229,6 +1490,11 @@ export interface components {
          * @enum {string}
          */
         RunStatus: "COMPLETED" | "NOT_RUN" | "EXECUTION_FAILED" | "UNSUPPORTED";
+        /**
+         * State
+         * @enum {string}
+         */
+        State: "awaiting_confirmation" | "queued" | "running" | "completed" | "failed" | "paused" | "cancelled";
         /** Step */
         Step: {
             /** Tag */
@@ -1354,6 +1620,299 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    my_cases_api_v1_my_cases_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                mode?: components["schemas"]["Mode"] | null;
+                state?: components["schemas"]["State"] | null;
+                visibility?: ("PRIVATE" | "PUBLIC") | null;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalCase"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_cases__case_id__publication_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicationInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CasePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_v1_cases__case_id__publication_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPublication"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCase"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_cases__case_id__publication_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_cases_api_v1_public_cases_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                mode?: components["schemas"]["Mode"] | null;
+                verdict?: string;
+                published_since?: number | null;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCaseSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_api_v1_public_cases__case_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCase"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_graph_api_v1_public_cases__case_id__graph_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialGraphView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_public_replay_api_v1_public_cases__case_id__replay_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialEvent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_public_api_v1_public_cases__case_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCase"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_settings_api_v1_account_providers_groq_get: {
         parameters: {
             query?: never;
