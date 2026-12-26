@@ -69,6 +69,7 @@ def test_owner_submission_stores_provisional_outcome_and_generic_failure(monkeyp
             yield db
 
     monkeypatch.setattr(settings, "OWNER_TOKEN", SecretStr("offline-owner"))
+    monkeypatch.setattr(settings, "ENABLE_LEGACY_REMOTE_INFERENCE", True)
     monkeypatch.setattr(settings, "GROQ_API_KEY", SecretStr("offline-provider"))
     monkeypatch.setattr(cases, "court_graph", SimpleNamespace(invoke=lambda _: {
         "proposed_solution": "return 1",

@@ -135,3 +135,40 @@ def test_tenant_case_actions_and_precedent_isolation(tenants, monkeypatch):
     monkeypatch.setattr(settings, "OWNER_TOKEN", SecretStr("test-admin"))
     with TestClient(app, base_url=BASE) as guest:
         assert guest.get(f"{API}/cases/{alice_case}", headers={"Authorization": "Bearer test-admin"}).status_code == 404
+
+
+def test_byok_write_only_credential_and_isolated_metadata_usage(tenants, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    from app.accounts import providers
+    from app.accounts.provider_models import ProviderSetting
+
+    alice, bob, engine, _ = tenants
+    assert sign_in(alice, "alice").status_code == sign_in(bob, "bob").status_code == 204
+    monkeypatch.setattr(settings, "BYOK_ENCRYPTION_KEY", SecretStr(Fernet.generate_key().decode()))
+    origin = {"Origin": BASE}
+    url = API + "/account/providers/groq"
+    key = "gsk_" + "test-placeholder" * 2
+    configuration = {"api_key": key, "model": providers.models()[0], "request_budget": 2, "token_budget": 4000}
+    invalid = alice.put(url, headers=origin, json={"api_key": key})
+    assert invalid.status_code == 422 and key not in invalid.text
+    response = alice.put(url, headers=origin, json=configuration)
+    assert response.status_code == 200 and key not in response.text
+    assert not bob.get(url).json()["configured"]
+    with Session(engine) as db:
+        encrypted = db.get(ProviderSetting, FIRST).encrypted_key
+        assert encrypted is not None and key not in encrypted
+    assert alice.post(url + "/validate", headers=origin, json={"confirm": True}).status_code == 403
+    monkeypatch.setattr(settings, "ENABLE_BYOK_METADATA_CHECKS", True)
+    submitted = []
+    monkeypatch.setattr(providers, "metadata_status", lambda secret, model: submitted.append((secret, model)) or "VALIDATED")
+    assert bob.post(url + "/validate", headers=origin, json={"confirm": True}).status_code == 409
+    assert alice.post(url + "/validate", headers=origin, json={"confirm": False}).status_code == 422
+    accepted = alice.post(url + "/validate", headers=origin, json={"confirm": True})
+    assert accepted.json()["last_validation"] == "VALIDATED"
+    assert submitted == [(key, configuration["model"])]
+    assert alice.post(url + "/validate", headers=origin, json={"confirm": True}).status_code == 429
+    assert bob.get(url).json()["metadata_checks_today"] == 0
+    assert alice.delete(url, headers=origin).status_code == 204
+    assert not alice.get(url).json()["configured"]
+    assert alice.get(url).json()["metadata_checks_today"] == 1

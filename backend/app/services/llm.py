@@ -7,7 +7,7 @@ from app.core.config import settings
 
 @lru_cache
 def get_llm(model_name: str, temperature: float = 0.7) -> ChatGroq:
-    if settings.GROQ_API_KEY is None:
+    if not settings.ENABLE_LEGACY_REMOTE_INFERENCE or settings.GROQ_API_KEY is None:
         raise RuntimeError("Remote inference is not configured")
     return ChatGroq(
         model=model_name,

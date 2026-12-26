@@ -4,6 +4,42 @@
  */
 
 export interface paths {
+    "/api/v1/account/providers/groq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_account_providers_groq_get"];
+        /** Save Settings */
+        put: operations["save_settings_api_v1_account_providers_groq_put"];
+        post?: never;
+        /** Remove Settings */
+        delete: operations["remove_settings_api_v1_account_providers_groq_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/providers/groq/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate Settings */
+        post: operations["validate_settings_api_v1_account_providers_groq_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/account/register": {
         parameters: {
             query?: never;
@@ -1007,6 +1043,64 @@ export interface components {
             /** Display Name */
             display_name?: string | null;
         };
+        /** ProviderInput */
+        ProviderInput: {
+            /**
+             * Api Key
+             * Format: password
+             */
+            api_key: string;
+            /** Model */
+            model: string;
+            /**
+             * Request Budget
+             * @default 0
+             */
+            request_budget: number;
+            /**
+             * Token Budget
+             * @default 0
+             */
+            token_budget: number;
+        };
+        /** ProviderState */
+        ProviderState: {
+            /** Configured */
+            configured: boolean;
+            /** Model */
+            model?: string | null;
+            /** Available Models */
+            available_models: string[];
+            /**
+             * Request Budget
+             * @default 0
+             */
+            request_budget: number;
+            /**
+             * Token Budget
+             * @default 0
+             */
+            token_budget: number;
+            /**
+             * Inference Calls
+             * @default 0
+             */
+            inference_calls: number;
+            /**
+             * Inference Tokens
+             * @default 0
+             */
+            inference_tokens: number;
+            /**
+             * Metadata Checks Today
+             * @default 0
+             */
+            metadata_checks_today: number;
+            /** Last Validation */
+            last_validation?: string | null;
+            /** Metadata Validation Enabled */
+            metadata_validation_enabled: boolean;
+        };
         /** RedactedReport */
         RedactedReport: {
             /** Case Id */
@@ -1230,6 +1324,14 @@ export interface components {
          * @enum {string}
          */
         TrialProfile: "summary" | "standard" | "high_court" | "custom";
+        /** ValidationConsent */
+        ValidationConsent: {
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1252,6 +1354,110 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_settings_api_v1_account_providers_groq_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderState"];
+                };
+            };
+        };
+    };
+    save_settings_api_v1_account_providers_groq_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_settings_api_v1_account_providers_groq_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    validate_settings_api_v1_account_providers_groq_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidationConsent"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     register_api_v1_account_register_post: {
         parameters: {
             query?: never;

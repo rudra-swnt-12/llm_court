@@ -33,7 +33,7 @@ class LegacyResult(BaseModel):
 
 @router.post("/submit", deprecated=True, dependencies=[Depends(require_owner)])
 def submit_case(request: CaseRequest, db: Annotated[Session, Depends(get_db)]) -> LegacyResult:
-    if settings.GROQ_API_KEY is None:
+    if not settings.ENABLE_LEGACY_REMOTE_INFERENCE or settings.GROQ_API_KEY is None:
         raise HTTPException(503, "Remote inference is not configured.")
     if request.image_url and not settings.ENABLE_IMAGE_ANALYSIS:
         raise HTTPException(409, "Image disclosure to the provider is disabled.")
