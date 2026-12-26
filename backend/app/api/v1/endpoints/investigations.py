@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.auth import require_owner
 from app.db.session import get_db
 from app.investigations.contracts import AppealRequest, InvestigationRequest
+from app.investigations.ledger import TrialLedger
 from app.investigations.models import Investigation, InvestigationEvent
 from app.investigations.service import (
     AppealConflict,
@@ -18,6 +19,7 @@ from app.investigations.service import (
     open_appeal,
     submit,
 )
+from app.investigations.trials import read_ledger
 
 router = APIRouter(prefix="/cases", dependencies=[Depends(require_owner)])
 Database = Annotated[Session, Depends(get_db)]
@@ -27,7 +29,9 @@ IdempotencyKey = Annotated[str, Header(min_length=1, max_length=128, pattern="^[
 def serialize(case: Investigation) -> dict:
     return {
         "id": case.id, "state": case.state, "sequence": case.sequence,
-        "request": case.request, "result": case.result, "supersedes_id": case.supersedes_id,
+        "request": case.request,
+        "result": case.result,
+        "supersedes_id": case.supersedes_id,
     }
 
 
@@ -70,6 +74,14 @@ def get_case(case_id: UUID, db: Database):
     if case is None:
         raise HTTPException(404, "Investigation not found.")
     return serialize(case)
+
+
+@router.get("/{case_id}/trial")
+def get_trial(case_id: UUID, db: Database) -> TrialLedger:
+    case = db.get(Investigation, str(case_id))
+    if case is None or (ledger := read_ledger(db, case)) is None:
+        raise HTTPException(404, "Confirmed trial not found.")
+    return ledger
 
 
 @router.get("/{case_id}/events")

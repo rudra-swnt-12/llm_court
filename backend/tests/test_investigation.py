@@ -48,7 +48,8 @@ def test_expired_worker_cannot_publish_and_claims_are_unique(database):
     replacement = acquire(database, 1 + LEASE_SECONDS)
     assert replacement is not None
     assert replacement.epoch == first.epoch + 1
-    result = verify_request(audit_request())
+    result = verify_request(audit_request(), replacement.trial)
+    assert replacement.trial == first.trial
     assert not complete(database, first, 2 + LEASE_SECONDS, result)
     assert complete(database, replacement, 2 + LEASE_SECONDS, result)
     assert not complete(database, replacement, 2 + LEASE_SECONDS, result)
@@ -76,12 +77,17 @@ def test_owner_audit_preserves_code_and_recovers_events(database, monkeypatch):
 
             claim = acquire(database, 1)
             assert claim is not None
-            report = verify_request(InvestigationRequest.model_validate(claim.request))
+            report = verify_request(InvestigationRequest.model_validate(claim.request), claim.trial)
             assert complete(database, claim, 2, report)
             response = client.get(url, headers=headers).json()
             assert response["state"] == "completed"
             assert response["request"]["candidates"] == [REVISIONS[0][1]]
             assert response["result"]["candidates"][0]["outcome"] == "GUILTY_REVISION_REQUIRED"
+            ledger = client.get(f"{url}/trial", headers=headers).json()
+            assert ledger["trial"]["id"] == claim.trial.id
+            assert ledger["revisions"][0]["source"] == REVISIONS[0][1]
+            assert ledger["evidence"][0]["criterion_digest"] == claim.trial.criterion.digest
+            assert "ledger" not in response["result"]
             events = client.get(f"{url}/events", headers={**headers, "Last-Event-ID": "2"})
             assert events.status_code == 200
             assert events.text.count("id: ") == 2

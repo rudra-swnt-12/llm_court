@@ -1,4 +1,11 @@
-from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    ForeignKey,
+    ForeignKeyConstraint,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -31,3 +38,33 @@ class InvestigationEvent(Base):
     timestamp: Mapped[int]
     kind: Mapped[str] = mapped_column(String(64))
     summary: Mapped[str] = mapped_column(Text)
+
+
+class InvestigationTrial(Base):
+    __tablename__ = "investigation_trials"
+
+    case_id: Mapped[str] = mapped_column(ForeignKey("investigations.id", ondelete="CASCADE"), primary_key=True)
+    id: Mapped[str] = mapped_column(String(36), unique=True)
+    criterion: Mapped[dict] = mapped_column(structured)
+
+
+class TrialRevision(Base):
+    __tablename__ = "trial_revisions"
+
+    trial_id: Mapped[str] = mapped_column(ForeignKey("investigation_trials.id", ondelete="CASCADE"), primary_key=True)
+    id: Mapped[str] = mapped_column(String(24), primary_key=True)
+    payload: Mapped[dict] = mapped_column(structured)
+
+
+class TrialObservation(Base):
+    __tablename__ = "trial_observations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ("trial_id", "revision_id"), ("trial_revisions.trial_id", "trial_revisions.id"), ondelete="CASCADE",
+        ),
+    )
+
+    trial_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    id: Mapped[str] = mapped_column(String(140), primary_key=True)
+    revision_id: Mapped[str] = mapped_column(String(24))
+    payload: Mapped[dict] = mapped_column(structured)

@@ -18,7 +18,7 @@ def run_once() -> bool:
 
     try:
         request = {key: value for key, value in claim.request.items() if key != "appeal"}
-        result = verify_request(InvestigationRequest.model_validate(request))
+        result = verify_request(InvestigationRequest.model_validate(request), claim.trial)
     except Exception:  # noqa: BLE001 - record failed work without exposing task payloads
         result = None
 

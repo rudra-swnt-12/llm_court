@@ -10,14 +10,23 @@ from sqlalchemy.orm import Session
 from uuid_utils import uuid7
 
 from app.court.provenance import derive_provenance
-from app.court.verdict import Outcome
+from app.court.verdict import Outcome, adjudicate
 from app.investigations.contracts import (
     AppealRequest,
     InvestigationRequest,
     Mode,
     State,
 )
+from app.investigations.ledger import (
+    CriterionVersion,
+    EvidenceRecord,
+    Revision,
+    TrialEnvelope,
+    record_verification,
+    resolve_gates,
+)
 from app.investigations.models import Investigation, InvestigationEvent
+from app.investigations.trials import persisted_envelope, store_ledger
 from app.verification.boundary import propose_boundary_repair, verify_boundary
 
 LEASE_SECONDS = 30
@@ -33,6 +42,7 @@ class Claim:
     case_id: str
     epoch: int
     request: dict
+    trial: TrialEnvelope
 
 
 def add_event(db: Session, case: Investigation, kind: str, summary: str) -> None:
@@ -111,6 +121,7 @@ def confirm(db: Session, case_id: str) -> Investigation | None:
         .returning(Investigation)
     )
     if case is not None:
+        persisted_envelope(db, case)
         add_event(db, case, "criteria.confirmed", "Criterion confirmed. Verification queued.")
         db.commit()
         return case
@@ -143,20 +154,21 @@ def acquire(db: Session, now: int) -> Claim | None:
         db.commit()
         return None
     add_event(db, case, "trial.started", "A worker reserved this verification.")
-    claim = Claim(case.id, case.claim_epoch, case.request)
+    claim = Claim(case.id, case.claim_epoch, case.request, persisted_envelope(db, case))
     db.commit()
     return claim
 
 
 def complete(db: Session, claim: Claim, now: int, result: dict | None) -> bool:
     status = State.COMPLETED if result is not None else State.FAILED
+    snapshot = {key: value for key, value in result.items() if key != "ledger"} if result is not None else None
     case = db.scalar(
         update(Investigation)
         .where(
             Investigation.id == claim.case_id, Investigation.state == State.RUNNING,
             Investigation.claim_epoch == claim.epoch, Investigation.lease_deadline > now,
         )
-        .values(state=status, result=result, lease_deadline=None, sequence=Investigation.sequence + 1)
+        .values(state=status, result=snapshot, lease_deadline=None, sequence=Investigation.sequence + 1)
         .returning(Investigation)
     )
     if case is None:
@@ -165,12 +177,15 @@ def complete(db: Session, claim: Claim, now: int, result: dict | None) -> bool:
     if result is None:
         add_event(db, case, "trial.failed", "The verification worker could not produce a result.")
     else:
+        if "ledger" in result:
+            ledger = result["ledger"]
+            store_ledger(db, claim.trial, ledger)
         add_event(db, case, "trial.completed", "Verification and scoped adjudication were recorded.")
     db.commit()
     return True
 
 
-def verify_request(request: InvestigationRequest) -> dict:
+def verify_request(request: InvestigationRequest, trial: TrialEnvelope | None = None) -> dict:
     sources = list(request.candidates)
     criterion = request.criterion
     if request.mode is Mode.GENERATE:
@@ -197,13 +212,37 @@ def verify_request(request: InvestigationRequest) -> dict:
             result["repair_note"] = "The verified case did not support an automatic boundary repair."
     if request.mode is Mode.POLICY_REVIEW:
         result["policy_version"] = request.policy_version
-    result["candidates"] = [
-        {
-            **report.model_dump(mode="json"), "source": source, "provenance": derive_provenance(report),
-            "source_path": request.source_path if index == 0 or request.mode is Mode.REPAIR else None,
+    scope = trial or TrialEnvelope(
+        id="offline", case_id="offline", mode=request.mode,
+        criterion=CriterionVersion.confirmed(request.criterion, 1, request.policy_version),
+    )
+    if scope.criterion.value != request.criterion or scope.criterion.policy_version != request.policy_version:
+        raise ValueError("Verification requires the exact confirmed criterion.")
+    revisions: list[Revision] = []
+    records: list[EvidenceRecord] = []
+    candidates = []
+    for index, (report, source) in enumerate(zip(reports, sources, strict=True)):
+        revision = Revision(
+            id=report.revision_id, content_hash=report.content_hash, source=source,
+            source_path=request.source_path if index == 0 or request.mode is Mode.REPAIR else None,
+            parent_id=revisions[0].id if index and request.mode is Mode.REPAIR else None,
+        )
+        evidence = record_verification(scope, revision, report)
+        gates = resolve_gates(scope, revision, report.gates, evidence)
+        report = report.model_copy(update={"gates": gates, "outcome": adjudicate(gates)})
+        reports[index] = report
+        revisions.append(revision)
+        records.extend(evidence)
+        candidates.append({
+            **report.model_dump(mode="json"), "source": source, "source_path": revision.source_path,
+            "provenance": derive_provenance(report),
+        })
+    result["candidates"] = candidates
+    if trial is not None:
+        result["ledger"] = {
+            "revisions": [revision.model_dump(mode="json") for revision in revisions],
+            "evidence": [item.model_dump(mode="json") for item in records],
         }
-        for index, (report, source) in enumerate(zip(reports, sources, strict=True))
-    ]
     if request.mode is Mode.COMPARE:
         passed = [report.revision_id for report in reports if report.outcome is Outcome.ACQUITTED]
         failed = sum(report.outcome is Outcome.REVISION_REQUIRED for report in reports)
