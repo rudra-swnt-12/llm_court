@@ -63,15 +63,19 @@ def cipher() -> Fernet:
 def metadata_status(secret: str, model: str) -> str:
     try:
         with httpx.Client(timeout=8, trust_env=False, follow_redirects=False) as client:
-            response = client.get(f"{GROQ_MODELS_URL}/{model}", headers={"Authorization": f"Bearer {secret}"})
+            response = client.get(GROQ_MODELS_URL, headers={"Authorization": f"Bearer {secret}"})
             if response.status_code == 429:
                 return "QUOTA_WAIT"
             if response.status_code in {401, 403}:
                 return "DENIED"
             if response.status_code == 404:
                 return "MODEL_UNAVAILABLE"
-            if response.status_code == 200 and response.json().get("id") == model:
-                return "VALIDATED"
+            if response.status_code == 200:
+                entries = response.json().get("data")
+                if isinstance(entries, list):
+                    return "VALIDATED" if any(
+                        isinstance(item, dict) and item.get("id") == model for item in entries
+                    ) else "MODEL_UNAVAILABLE"
     except (httpx.HTTPError, ValueError, AttributeError):
         pass
     return "PROVIDER_UNAVAILABLE"
