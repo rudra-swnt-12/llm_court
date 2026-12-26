@@ -146,3 +146,12 @@ footer { margin-top: 3rem; border-top: 1px solid var(--line); padding: 1.1rem cl
 .intelligence-panel { min-width: 0; overflow-wrap: anywhere; }
 .intelligence-panel details { margin-block: .6rem; }
 .intelligence-panel label { margin-block: .6rem; }
+
+.community-panel form { display: grid; gap: .8rem; margin-block: 1rem; }
+.community-panel h2 { margin-top: 1.5rem; }
+.community-panel pre, .entity-identifier { overflow-wrap: anywhere; white-space: pre-wrap; }
+.community-panel .case-list { display: grid; gap: .8rem; padding-left: 1.2rem; }
+.case-list li > span { display: block; margin-top: .25rem; }
+.topbar nav { flex-wrap: wrap; justify-content: flex-end; }
+.registry { padding-block-start: clamp(1rem, 3vw, 2.5rem); }
+.registry > h1 { margin: .6rem 0 1.25rem; }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { CasePublication } from './case-publication'
 import { TrialTimeline } from './trial-events'
 import { IntelligencePanel, OfflineResearchSummary, TrialRelationships } from './intelligence'
 
@@ -104,9 +105,10 @@ function exportReport(investigation: Investigation) {
   downloadText(`llm-court-${investigation.id}.txt`, lines.join('\n'))
 }
 
-export function OwnerInvestigation() {
+export function OwnerInvestigation({ initialCase }: { initialCase?: string }) {
   const [token, setToken] = useState('')
   const [session, setSession] = useState(false)
+  const [account, setAccount] = useState(false)
   const [offlineDeliberation, setOfflineDeliberation] = useState(false)
   const [extendedPredicate, setExtendedPredicate] = useState(false)
   const [mode, setMode] = useState<Mode>('AUDIT')
@@ -124,6 +126,24 @@ export function OwnerInvestigation() {
   const [retry, setRetry] = useState<{ key: string; body: string } | null>(null)
   const id = investigation?.id
   const state = investigation?.state
+
+  useEffect(() => {
+    const controller = new AbortController()
+    async function restore() {
+      try {
+        const response = await fetch('/api/v1/account', { signal: controller.signal })
+        if (response.ok) {
+          setSession(true)
+          setAccount((await response.json()).role === 'user')
+        }
+        if (initialCase) setInvestigation(await requestCase(`/${initialCase}`, { signal: controller.signal }))
+      } catch (problem) {
+        if (!controller.signal.aborted) setError(problem instanceof Error ? problem.message : 'The case is unavailable.')
+      }
+    }
+    void restore()
+    return () => controller.abort()
+  }, [initialCase])
 
   useEffect(() => {
     if (!id || (state !== 'queued' && state !== 'running')) return
@@ -165,9 +185,10 @@ export function OwnerInvestigation() {
 
   async function endSession() {
     try {
-      const response = await fetch('/api/v1/session', { method: 'DELETE' })
+      const response = await fetch(account ? '/api/v1/account/session' : '/api/v1/session', { method: 'DELETE' })
       if (!response.ok) throw new Error('Could not end the owner session.')
       setSession(false)
+      setAccount(false)
       setToken('')
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not end the owner session.')
@@ -227,7 +248,7 @@ export function OwnerInvestigation() {
       ...(mode !== 'GENERATE' && selectedFile && candidate === selectedFile.source ? { source_path: selectedFile.path } : {}),
       ...(mode === 'POLICY_REVIEW' ? { policy_version: 'boundary-function/v1' } : {}),
       ...(offlineDeliberation && mode !== 'POLICY_REVIEW' ? { offline_deliberation: true } : {}),
-      ...(extendedPredicate && mode !== 'POLICY_REVIEW' ? { verifier_profile: 'predicate' } : {}),
+      ...(extendedPredicate && mode !== 'POLICY_REVIEW' ? { verifier_profile: 'predicate_membership' } : {}),
       ...((mode === 'AUDIT' || mode === 'REPAIR') && data.get('legacyCase')
         ? { legacy_case_id: Number(data.get('legacyCase')) } : {}),
     })
@@ -315,7 +336,7 @@ export function OwnerInvestigation() {
       </div>
       {!investigation && (
         <form className="owner-content" onSubmit={create}>
-          {session ? <div><p className="caption">Owner session active</p>
+          {session ? <div><p className="caption">{account ? 'Account session active' : 'Owner session active'}</p>
             <button type="button" onClick={endSession}>End owner session</button></div>
             : <label>Owner token<input type="password" required autoComplete="off" value={token}
               onChange={event => setToken(event.target.value)} /></label>}
@@ -343,7 +364,7 @@ export function OwnerInvestigation() {
               onChange={event => setExtendedPredicate(event.target.checked)} />
             Allow bounded Boolean predicates
           </label>}
-          {(mode === 'AUDIT' || mode === 'REPAIR') && <details>
+          {!account && (mode === 'AUDIT' || mode === 'REPAIR') && <details>
             <summary>Attach a legacy advisory draft</summary>
             <label>Legacy case ID<input name="legacyCase" type="number" min={1} step={1} /></label>
             <p className="caption">Candidate A must exactly match the saved draft. The advice has no verdict authority.</p>
@@ -426,6 +447,7 @@ export function OwnerInvestigation() {
           {investigation.state === 'completed' && <>
             <IntelligencePanel caseId={investigation.id} />
             <TrialRelationships caseId={investigation.id} />
+            <CasePublication key={investigation.id} caseId={investigation.id} />
             <OfflineResearchSummary />
           </>}
           {investigation.result?.comparison && <p>{investigation.result.comparison.summary}</p>}

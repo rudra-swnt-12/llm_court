@@ -1,15 +1,27 @@
-import { StrictMode, useState } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import recording from './boundary-replay.json'
 import { projectTimeline } from './trial-events'
 import { DesignReference } from './design'
 import { OwnerInvestigation } from './owner'
+import { AccountPanel } from './account'
+import { PublicCases } from './public-cases'
 import './style.css'
 
 const ownerEnabled = import.meta.env.VITE_ENABLE_OWNER_UI === 'true'
 
 type Detail = 'verdict' | 'gate' | 'rule' | 'claim' | 'evidence' | 'revision' | 'source'
 type Theme = 'dark' | 'light'
+type Screen = 'home' | 'trial' | 'owner' | 'design' | 'account' | 'public'
+
+function fromHash(): { screen: Screen; id?: string } {
+  const [route, id] = location.hash.slice(1).split('/')
+  if (import.meta.env.DEV && route === 'design') return { screen: 'design' }
+  if (ownerEnabled && (route === 'owner' || route === 'public' || route === 'account')) {
+    return { screen: route, id: id && /^[0-9a-f-]{36}$/i.test(id) ? id : undefined }
+  }
+  return { screen: route === 'trial' ? 'trial' : 'home' }
+}
 
 const replayEvents = projectTimeline(recording.events.map(event => ({ ...event, schema_version: 1 as const })))
 
@@ -55,11 +67,12 @@ function outcomeLabel(outcome: string) {
 
 function App() {
   const [theme, setTheme] = useState<Theme>(() => loadPreference('llm-court-theme') === 'light' ? 'light' : 'dark')
-  const [screen, setScreen] = useState<'home' | 'trial' | 'owner' | 'design'>(() => {
-    if (import.meta.env.DEV && location.hash === '#design') return 'design'
-    if (ownerEnabled && location.hash === '#owner') return 'owner'
-    return location.hash === '#trial' ? 'trial' : 'home'
-  })
+  const [{ screen, id }, setRoute] = useState(fromHash)
+  useEffect(() => {
+    const onHash = () => { if (location.hash !== '#main') setRoute(fromHash()) }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const [step, setStep] = useState(savedStep)
   const [guided, setGuided] = useState(true)
   const [detail, setDetail] = useState<Detail>(() => stages[savedStep() - 1].detail)
@@ -79,9 +92,9 @@ function App() {
     savePreference('llm-court-step', String(next))
   }
 
-  function navigate(next: 'home' | 'trial' | 'owner' | 'design') {
-    history.replaceState(null, '', next === 'home' ? location.pathname : `#${next}`)
-    setScreen(next)
+  function navigate(next: Screen, caseId?: string) {
+    history.replaceState(null, '', next === 'home' ? location.pathname : `#${next}${caseId ? '/' + caseId : ''}`)
+    setRoute({ screen: next, id: caseId })
     window.scrollTo(0, 0)
   }
 
@@ -100,13 +113,21 @@ function App() {
         </button>
         <nav aria-label="Main navigation">
           <button className="plain theme" onClick={toggleTheme}>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</button>
+          {ownerEnabled && screen !== 'trial' && screen !== 'design' && <>
+            <button className="plain" onClick={() => navigate('public')}>Public Cases</button>
+            <button className="plain" onClick={() => navigate('account')}>My Cases / Account</button>
+          </>}
           {ownerEnabled && screen === 'home' && <button className="nav-trial" onClick={() => navigate('owner')}>Investigate</button>}
           {screen === 'owner' && <button className="nav-trial" onClick={() => navigate('home')}>Exit workspace</button>}
           {screen === 'home' && <button className="nav-trial" onClick={() => navigate('trial')}>Open trial <span aria-hidden="true">↗</span></button>}
           {screen === 'trial' && <button className="nav-trial" onClick={() => navigate('home')}>Exit replay</button>}
         </nav>
       </header>
-      {screen === 'design' ? <DesignReference /> : screen === 'owner' ? <OwnerInvestigation /> : screen === 'home' ? (
+      {screen === 'design' ? <DesignReference /> : screen === 'owner' ? <OwnerInvestigation key={id ?? 'new'} initialCase={id} />
+        : screen === 'account' ? <AccountPanel openCase={caseId => navigate('owner', caseId)} newCase={() => navigate('owner')} />
+          : screen === 'public' ? <PublicCases caseId={id ?? null} openCase={caseId => navigate('public', caseId)}
+            closeCase={() => navigate('public')} account={() => navigate('account')} />
+            : screen === 'home' ? (
         <main id="main" className="landing">
           <section className="hero">
             <div className="hero-copy">
