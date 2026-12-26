@@ -1,5 +1,9 @@
 # Implementation status
 
+## External service validation update
+
+Hosted Supabase Auth passed two controlled account sign-ins and 11 isolated application checks on disposable PostgreSQL. Public signup was confirmed disabled in Supabase and the application. Groq authenticated the read-only catalog and listed both smoke models active. Actual free capacity and the exact inference approval remain open. See the [external validation report](EXTERNAL-SERVICE-VALIDATION.md).
+
 ## Live integration update
 
 The live-integration phase starts from the accepted `af25153` checkpoint. Exact owner disclosure, private account inference accounting and the real advisory transport were validated with mock HTTP. Hosted Supabase and live Groq are separate acceptance gates. See the [live integration report](LIVE-INTEGRATION-DELIVERY.md).
