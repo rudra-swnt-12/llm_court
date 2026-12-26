@@ -15,6 +15,7 @@ settings.SUPABASE_URL = "https://browser-fixture.invalid"
 settings.SUPABASE_PUBLISHABLE_KEY = SecretStr("browser-fixture")
 settings.ENABLE_ACCOUNT_REGISTRATION = False
 settings.ENABLE_LEGACY_REMOTE_INFERENCE = False
+settings.ENABLE_ACCOUNT_LIVE_INFERENCE = False
 settings.ENABLE_BYOK_METADATA_CHECKS = False
 settings.BYOK_ENCRYPTION_KEY = SecretStr(Fernet.generate_key().decode())
 

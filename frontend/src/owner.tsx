@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { LiveApproval, LiveReceipts } from './live-inference'
 import { CasePublication } from './case-publication'
 import { TrialTimeline } from './trial-events'
 import { IntelligencePanel, OfflineResearchSummary, TrialRelationships } from './intelligence'
@@ -248,7 +249,7 @@ export function OwnerInvestigation({ initialCase }: { initialCase?: string }) {
       ...(mode !== 'GENERATE' && selectedFile && candidate === selectedFile.source ? { source_path: selectedFile.path } : {}),
       ...(mode === 'POLICY_REVIEW' ? { policy_version: 'boundary-function/v1' } : {}),
       ...(offlineDeliberation && mode !== 'POLICY_REVIEW' ? { offline_deliberation: true } : {}),
-      ...(extendedPredicate && mode !== 'POLICY_REVIEW' ? { verifier_profile: 'predicate_membership' } : {}),
+      ...(extendedPredicate && mode !== 'POLICY_REVIEW' ? { verifier_profile: 'predicate_literal_match' } : {}),
       ...((mode === 'AUDIT' || mode === 'REPAIR') && data.get('legacyCase')
         ? { legacy_case_id: Number(data.get('legacyCase')) } : {}),
     })
@@ -431,6 +432,8 @@ export function OwnerInvestigation({ initialCase }: { initialCase?: string }) {
                 Criterion {index + 2}: {criterion.first_input} through {criterion.last_input}, true at or below {criterion.inclusive_upper}.
               </p>)}
               <button className="primary" onClick={confirm} disabled={pending}>{pending ? 'Confirming…' : 'Confirm and queue'}</button>
+              {account && <LiveApproval caseId={investigation.id}
+                refresh={async () => setInvestigation(await requestCase(`/${investigation.id}`))} />}
             </>
           )}
           {investigation.supersedes_id && <div>
@@ -444,6 +447,7 @@ export function OwnerInvestigation({ initialCase }: { initialCase?: string }) {
             <button disabled={pending} onClick={() => control('cancel')}>Cancel investigation</button>
           </div>}
           <TrialTimeline caseId={investigation.id} state={investigation.state} />
+          {account && investigation.state !== 'awaiting_confirmation' && <LiveReceipts key={investigation.id} caseId={investigation.id} />}
           {investigation.state === 'completed' && <>
             <IntelligencePanel caseId={investigation.id} />
             <TrialRelationships caseId={investigation.id} />

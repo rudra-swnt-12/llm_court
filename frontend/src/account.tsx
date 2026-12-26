@@ -169,8 +169,8 @@ export function AccountPanel({ openCase, newCase }: { openCase: (id: string) => 
             <label>Preferred model<select name="model" defaultValue={provider.model ?? undefined}>
               {provider.available_models.map(model => <option key={model}>{model}</option>)}
             </select></label>
-            <label>Future request budget<input name="request_budget" type="number" min={0} max={24} defaultValue={provider.request_budget} required /></label>
-            <label>Future token budget<input name="token_budget" type="number" min={0} max={47616} defaultValue={provider.token_budget} required /></label>
+            <label>Daily inference request budget<input name="request_budget" type="number" min={0} max={24} defaultValue={provider.request_budget} required /></label>
+            <label>Daily inference token budget<input name="token_budget" type="number" min={0} max={47616} defaultValue={provider.token_budget} required /></label>
             <button disabled={busy}>Save or replace credential</button>
           </form>
           {provider.configured && <div className="controls">
