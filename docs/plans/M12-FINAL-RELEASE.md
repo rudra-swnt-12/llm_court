@@ -13,7 +13,7 @@ Publish the validated repository on its default branch and serve the genuine rec
 
 ## Surprises and decisions
 
-The Vercel Hobby scope contains an unrelated portfolio project. Use a dedicated project for LLM Court. The worker requires continuous compute, and the existing local database and credentials belong to the private connected environment. Use the approved static replay for the public service and keep the app's connected paths available locally.
+The production browser check exposed a missing tab icon request. The static build now includes a small icon based on the existing Court mark. The Vercel Hobby scope contains an unrelated portfolio project. Use a dedicated project for LLM Court. The worker requires continuous compute, and the existing local database and credentials belong to the private connected environment. Use the approved static replay for the public service and keep the app's connected paths available locally.
 
 ## Context and work
 
