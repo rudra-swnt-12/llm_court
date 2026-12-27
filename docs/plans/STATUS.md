@@ -2,7 +2,7 @@
 
 ## First bounded owner live trial
 
-One separately approved owner case sealed with ten validated live responses, 3,600 reconciled tokens and USD 0 cost. The original required revision and its independently verified repair was acquitted. A backend readiness assessment is available for Stage 9 planning, subject to separate approval. See the [trial report](../research/BOUNDED-OWNER-TRIAL.md) and [readiness assessment](../research/STAGE-9-BACKEND-READINESS.md).
+One separately approved owner case sealed with ten validated live responses, 3,600 reconciled tokens and USD 0 cost. The original required revision and its independently verified repair was acquitted. Stage 9 subsequently used the sealed result as its inspectable reference replay. See the [trial report](../research/BOUNDED-OWNER-TRIAL.md) and [readiness assessment](../research/STAGE-9-BACKEND-READINESS.md).
 
 ## External service validation update
 
@@ -25,13 +25,13 @@ Validated baseline `c40e6a4` remains an ancestor of the local `development/intel
 | M2 | Locally validated subset | Trial, event and checkpoint contracts now carry ownership through case isolation and tenant-scoped history. PostgreSQL migrated the legacy owner records. Hosted scale and retention remain open. |
 | M3 | Locally validated subset | Exact per-account disclosure, owner key isolation and reservation/settlement validated in a live ten-request Free-plan trial. Hosted operational scaling remains open. |
 | M4 | Locally validated subset | Versioned bounded AST membership and literal-pattern matching, plus independent community counterexample checks with ledger provenance. General Python analysis and execution isolation remain open. |
-| M5 | Locally validated subset | Owner-confirmed public snapshots with replay, graphs and export. Withdrawal removes public access. A fuller replay workspace and hosted cache validation remain open. |
+| M5 | Locally validated subset | Owner-confirmed public snapshots with replay, graphs and export. Withdrawal removes public access. Stage 9 adds a full recorded reference workspace. Hosted cache validation remains open. |
 | M6 | Locally validated subset | Ontology and precedence remain scoped. Retrieval now enforces case owner isolation and excludes superseded records. Broader ontology and repository parsing remain open. |
 | M7 | Locally validated subset | Human Jury, structured objections, proposed evidence, owner reviews, moderation and linked retrials. Contributions remain advisory. Broader policy grounding remains open. |
 | M8 | Locally validated subset | Human, synthetic and live model assessments remain separately identifiable. Synthetic calibration and deduplication are tenant-scoped. Real calibration and larger blinded experiments remain open. |
 | M9 | Locally validated subset | Preserved typed routing, checkpoints and four profiles. Owner-approved live advisory slots run in the existing graph and are lease-fenced. Verified evidence continues to decide the authoritative verdict. |
-| M10 | Locally validated subset | Functional account, personal/public registry, publication, graph and community controls. Stage 9 design remains deferred. |
+| M10 | Locally validated subset | Stage 9 landing, connected and recorded workspaces, case graphs, and retained account, registry and community workflows validated locally. See the [frontend report](STAGE-9-FRONTEND-REPORT.md). |
 | M11 | Offline-validated subset | Frozen offline records, live Jury smoke and first bounded owner trial are recorded separately. Larger independently labelled research remains open. |
 | M12 | Locally validated subset | Hosted Supabase Auth and controlled tenant checks passed. Account recovery, global production rate limiting, isolation execution and operation remain open. |
 
-Read the [audited baseline](INTELLIGENCE-BASELINE.md), [approved continuation plan](INTELLIGENCE-UPGRADE.md), [updated traceability](TRACEABILITY.md) and [exact smoke proposal](M11-LIVE-READINESS-SMOKE.md). The initial plan’s approval gate has been satisfied for Stages 1–8. Stage 9 and external actions still have separate gates.
+Read the [audited baseline](INTELLIGENCE-BASELINE.md), [approved continuation plan](INTELLIGENCE-UPGRADE.md), [updated traceability](TRACEABILITY.md) and [exact smoke proposal](M11-LIVE-READINESS-SMOKE.md). Approval covers Stages 1–9 on the development branch. External execution, deployment and merge remain separately gated.
