@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense, useEffect, useState } from 'react'
+import { lazy, StrictMode, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Landing } from './landing'
 import { LoadBoundary } from './load-boundary'
@@ -41,11 +41,33 @@ function savePreference(key: string, value: string) {
   try { localStorage.setItem(key, value) } catch { /* Storage is optional in replay. */ }
 }
 
+function focusMain(scroll = false) {
+  const main = document.getElementById('main')
+  if (!main) return
+  main.tabIndex = -1
+  main.focus({ preventScroll: !scroll })
+}
+
+function RouteFocus({ route, pending }: { route: string; pending: { current: boolean } }) {
+  useEffect(() => {
+    if (pending.current) {
+      pending.current = false
+      focusMain()
+    }
+  }, [route, pending])
+  return null
+}
+
 function App() {
   const [theme, setTheme] = useState<Theme>(() => loadPreference('llm-court-theme') === 'light' ? 'light' : 'dark')
   const [{ screen, id }, setRoute] = useState(fromHash)
+  const routeFocus = useRef(false)
   useEffect(() => {
-    const onHash = () => { if (location.hash !== '#main') setRoute(fromHash()) }
+    const onHash = () => {
+      if (location.hash === '#main') return
+      routeFocus.current = true
+      setRoute(fromHash())
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -57,7 +79,9 @@ function App() {
   document.documentElement.dataset.screen = screen
 
   function navigate(next: Screen, caseId?: string) {
-    history.replaceState(null, '', next === 'home' ? location.pathname : `#${next}${caseId ? '/' + caseId : ''}`)
+    if (next === screen && caseId === id) return
+    routeFocus.current = true
+    history.pushState(null, '', next === 'home' ? location.pathname : `#${next}${caseId ? '/' + caseId : ''}`)
     setRoute({ screen: next, id: caseId })
     window.scrollTo(0, 0)
   }
@@ -75,7 +99,11 @@ function App() {
 
   return (
     <>
-      <a className="skip" href="#main">Skip to content</a>
+      <a className="skip" href="#main" onClick={event => {
+        event.preventDefault()
+        routeFocus.current = !document.querySelector('#main:not(.route-loading)')
+        focusMain(true)
+      }}>Skip to content</a>
       <header className="topbar">
         <button className="brand plain" onClick={() => navigate('home')}>
           <span className="brand-mark" aria-hidden="true">◫</span> LLM COURT
@@ -103,6 +131,7 @@ function App() {
               : screen === 'home' ? <Landing resume={savedStep > 1} replay={() => navigate('trial')} reference={() => navigate('reference')} /> : (
         <GuidedReplay start={savedStep} onStep={next => savePreference('llm-court-step', String(next))} />
       )}
+      <RouteFocus route={`${screen}:${id ?? ''}`} pending={routeFocus} />
       </Suspense>
       </LoadBoundary>
       <footer><span>LLM COURT</span><span>EVIDENCE-GROUNDED CODE REVIEW</span></footer>

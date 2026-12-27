@@ -27,10 +27,10 @@ test('guide traces evidence, scopes the verdict, and resumes without an API', as
   expect(requests).toEqual([])
 })
 
-test('mobile controls and theme remain usable by keyboard', async ({ page }) => {
+test('mobile controls and theme remain usable by keyboard', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   await page.getByRole('button', { name: 'Dark theme' }).press('Enter')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')

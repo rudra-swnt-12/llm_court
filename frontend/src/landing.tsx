@@ -20,7 +20,7 @@ export function Landing({ resume, replay, reference }: { resume: boolean; replay
     <section className="court-hero" aria-labelledby="landing-title">
       <div className="hero-copy">
         <p className="label brass">Evidence-grounded software investigation</p>
-        <h1 id="landing-title">Intelligence <em>deserves</em> scrutiny<span>.</span></h1>
+        <h1 id="landing-title">Intelligence <span className="hero-statement"><em>deserves</em> scrutiny<span>.</span></span></h1>
         <p className="court-deck">Multiple minds. Independent evidence. Accountable judgment.</p>
         <div className="court-actions">
           <button className="primary" onClick={reference}>Inspect the recorded trial <span aria-hidden="true">↗</span></button>
@@ -28,13 +28,14 @@ export function Landing({ resume, replay, reference }: { resume: boolean; replay
         </div>
       </div>
       <div className="court-specimen">
-        <div className="specimen-heading label"><span>Evidence specimen</span><span>REV-001 / line 02</span></div>
+        <div className="specimen-heading label"><span>Boundary evidence</span><span>REV-001 / line 02</span></div>
         <code className="specimen-code">return n <b>&lt;</b> 18</code>
         <div className="specimen-axis" aria-label="Declared range 14 through 21, with the failed check at 18">
           {[14, 15, 16, 17, 18, 19, 20, 21].map(n => <span key={n} className={n === 18 ? 'specimen-boundary' : ''}>{n === 18 && <i aria-hidden="true">×</i>}{n}</span>)}
         </div>
         <div className="specimen-result"><span><small>EXPECTED AT 18</small><strong>true</strong></span><span><small>OBSERVED AT 18</small><strong>false</strong></span></div>
         <p className="specimen-foot"><span aria-hidden="true">⊡</span> A failed mandatory check requires a revision.</p>
+        <button className="plain specimen-link" onClick={reference}>Trace this finding <span aria-hidden="true">↗</span></button>
       </div>
     </section>
     <section className="court-section" aria-labelledby="method-title">

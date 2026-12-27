@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { components } from './api-schema'
 import { CaseGraphs } from './case-graph'
-import { AgentName, CourtPanels, ReceiptDetail } from './court-workspace'
+import { AgentName, AgentRoster, CourtPanels, ReceiptDetail, useInspectorNavigation } from './court-workspace'
 import { formatState, juryPresentation, nodeKey, nodeLabel, verdictLabel, type AssessmentSlot, type CaseGraph, type GraphNode, type GraphView } from './graph-model'
 
 type LiveReceipt = components['schemas']['LiveReceipt']
@@ -14,6 +14,7 @@ export function OwnerWorkbench({ caseId, candidates, account, theme, children }:
   caseId: string; candidates: Candidate[]; account: boolean; theme: string;
   children: (jury?: ReturnType<typeof juryPresentation>, refresh?: () => void) => ReactNode;
 }) {
+  const inspectorNav = useInspectorNavigation()
   const [graph, setGraph] = useState<CaseGraph>()
   const [receipt, setReceipt] = useState<LiveReceipt>()
   const [notice, setNotice] = useState('')
@@ -55,9 +56,10 @@ export function OwnerWorkbench({ caseId, candidates, account, theme, children }:
     setSlot(undefined)
     setSelected(node)
     if (node.revision_id) setRevision(node.revision_id)
+    inspectorNav.open()
   }
 
-  return <CourtPanels rail={<>
+  return <CourtPanels navigation={inspectorNav} rail={<>
     <p className="label brass">Case navigation</p>
     <nav aria-label="Owner investigation views">{(['Proceedings', 'Graphs', 'Receipts'] as const).map(item =>
       (item !== 'Receipts' || account) && <button key={item} aria-current={section === item ? 'page' : undefined} onClick={() => setSection(item)}>{item}<span aria-hidden="true">↗</span></button>,
@@ -65,11 +67,9 @@ export function OwnerWorkbench({ caseId, candidates, account, theme, children }:
     <p className="label brass">Retained revisions</p><div className="revision-picks">{candidates.map(item =>
       <button key={item.revision_id} aria-pressed={item.revision_id === revision} onClick={() => { setRevision(item.revision_id); setSelected(undefined); setSlot(undefined) }}>{item.revision_id}<small>{verdictLabel(item.outcome)}</small></button>,
     )}</div>
-    {!!graph?.nodes.some(node => node.kind === 'agent') && <><p className="label brass">Agent roster</p>
-      <ul className="agent-roster">{graph.nodes.filter(node => node.kind === 'agent').map(node => <li key={node.id}>
+    {!!graph?.nodes.some(node => node.kind === 'agent') && <AgentRoster>{graph.nodes.filter(node => node.kind === 'agent').map(node => <li key={node.id}>
         <button className="plain" onClick={() => selectNode(node)}><AgentName role={nodeKey(node.id)}>{node.label}</AgentName></button>
-      </li>)}</ul>
-    </>}
+      </li>)}</AgentRoster>}
   </>} inspector={<>
     <p className="label brass">Context inspector</p>
     {slot ? <ReceiptDetail slot={slot} showReason /> : <>
@@ -108,7 +108,7 @@ export function OwnerWorkbench({ caseId, candidates, account, theme, children }:
       <h2>External inference receipts</h2>
       {!received ? <p role="status">Loading receipts…</p> : receipt ? <>
         <p>{jury?.externalText}. {receipt.reported_tokens} reported tokens · {receipt.held_tokens} held.</p>
-        {receipt.receipt.map(item => <button className="submission-row receipt-row" key={item.slot} onClick={() => setSlot(item)}><strong>{item.slot}</strong><span>{item.model} · {formatState(item.state)}</span><span aria-hidden="true">↗</span></button>)}
+        {receipt.receipt.map(item => <button className="submission-row receipt-row" key={item.slot} onClick={() => { setSlot(item); inspectorNav.open() }}><strong>{item.slot}</strong><span>{item.model} · {formatState(item.state)}</span><span aria-hidden="true">↗</span></button>)}
       </> : !notice && <p>No owner-scoped live receipt is available for this case.</p>}
     </section>}
   </CourtPanels>

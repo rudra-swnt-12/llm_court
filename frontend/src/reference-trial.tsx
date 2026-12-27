@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import trial from '../../docs/research/bounded-owner-trial-results.json'
 import { CaseGraphs } from './case-graph'
-import { AgentName, CourtPanels, ReceiptDetail, RecordedEvents } from './court-workspace'
+import { AgentName, AgentRoster, CourtPanels, ReceiptDetail, RecordedEvents, useInspectorNavigation } from './court-workspace'
 import { edgeLabel, formatState, juryPresentation, nodeKey, nodeLabel, verdictLabel, type AssessmentSlot, type GraphNode, type GraphView } from './graph-model'
 
 type Section = 'Proceedings' | 'Graphs' | 'Receipts' | 'Research'
@@ -19,6 +19,7 @@ const matches = (search: string, ...fields: (string | undefined)[]) => fields.so
 const roleLabel = (role: string) => role === 'judge' ? 'Advisory Judge' : role.charAt(0).toUpperCase() + role.slice(1)
 
 export default function ReferenceTrial({ theme }: { theme: string }) {
+  const inspectorNav = useInspectorNavigation()
   const [section, setSection] = useState<Section>('Proceedings')
   const [revisionId, setRevisionId] = useState('REV-001')
   const [view, setView] = useState<GraphView>('Execution')
@@ -46,7 +47,18 @@ export default function ReferenceTrial({ theme }: { theme: string }) {
   function chooseNode(node: GraphNode) {
     if (node.revision_id && trial.revisions.some(item => item.id === node.revision_id)) setRevisionId(node.revision_id)
     setSelection({ kind: 'node', node })
+    inspectorNav.open()
   }
+  function inspectEvidence(id: string) {
+    setSelection({ kind: 'evidence', id })
+    inspectorNav.open()
+  }
+
+  function inspectReceipt(slot: AssessmentSlot) {
+    setSelection({ kind: 'receipt', slot })
+    inspectorNav.open()
+  }
+
   function navigate(next: Section) { setSection(next); setQuery(''); setFilter('all') }
 
   const inspector = <>
@@ -66,12 +78,17 @@ export default function ReferenceTrial({ theme }: { theme: string }) {
             return <li key={index}>{edge.source === graphNode.id ? 'Outgoing' : 'Incoming'} · {edgeLabel(edge)} · <button className="plain" onClick={() => chooseNode(other)}>{nodeLabel(other)}</button></li>
           })}</ul>
         </details>}
-        {supportingEvidence?.map(id => <button key={id} onClick={() => setSelection({ kind: 'evidence', id })}>{id}</button>)}
+        {supportingEvidence?.map(id => <button key={id} onClick={() => inspectEvidence(id)}>{id}</button>)}
       </div>}
       {evidence && <>
         <h3>{evidence.source_line ? 'Declared boundary' : 'Python syntax'}</h3>
         <p>{evidence.summary}</p>
         <p className="caption">{evidence.tool} · {evidence.id}</p>
+        {evidence.source_line && <a className="evidence-source-link" href="#reference-source" onClick={event => {
+          event.preventDefault()
+          document.getElementById('reference-source')?.focus()
+        }}>Inspect source line {evidence.source_line} ↓</a>}
+        <p className="caption">Revision {revisionId} · Oracle {trial.evidence.find(item => item.id === evidence.id)?.oracle ?? 'syntax'}</p>
         {evidence.observations.length > 0 && <table className="evidence-table"><caption className="label">Independent observations</caption>
           <thead><tr><th scope="col">Input</th><th scope="col">Expected</th><th scope="col">Observed</th></tr></thead>
           <tbody>{evidence.observations.map(row => <tr key={row.input} className={row.expected !== row.observed ? 'failed-check' : undefined}>
@@ -79,7 +96,7 @@ export default function ReferenceTrial({ theme }: { theme: string }) {
           </tr>)}</tbody>
         </table>}
       </>}
-      <div className="source-card"><div className="label">PYTHON / {revision.id}</div>
+      <div className="source-card" id="reference-source" tabIndex={-1}><div className="label">PYTHON / {revision.id}</div>
         <pre><code>{codeLines.map((line, index) => <span className={index + 1 === evidence?.source_line ? 'highlight-line' : ''} key={index}><i aria-hidden="true">{index + 1}</i>{line}</span>)}</code></pre>
       </div>
       <details><summary>Immutable revision provenance</summary><p>Parent · {revision.parent_id ?? 'Original submission'}</p><p className="caption entity-identifier">{revision.content_hash}</p></details>
@@ -92,15 +109,14 @@ export default function ReferenceTrial({ theme }: { theme: string }) {
         <p>Python eligibility investigation · Integers 14–21 · True through 18</p></div>
       <div className="case-seal"><span className="label">CASE RECORD / SEALED</span><strong>Replay mode</strong><small>Recorded evidence and responses</small></div>
     </header>
-    <CourtPanels rail={<>
+    <CourtPanels navigation={inspectorNav} rail={<>
       <p className="label brass">Case navigation</p>
       <nav aria-label="Investigation views">{sections.map(item => <button key={item} aria-current={item === section ? 'page' : undefined} onClick={() => navigate(item)}>{item}<span aria-hidden="true">↗</span></button>)}</nav>
       <p className="label brass">Candidate revisions</p>
       <div className="revision-picks">{trial.revisions.map(item => <button key={item.id} aria-pressed={item.id === revisionId} onClick={() => chooseRevision(item.id)}>{item.id}<small>{item.parent_id ? 'Repaired revision' : 'Original candidate'}</small></button>)}</div>
-      <p className="label brass">Agent roster</p>
-      <ul className="agent-roster">{graph.nodes.filter(node => node.kind === 'agent').map(node => <li key={node.id}>
+      <AgentRoster>{graph.nodes.filter(node => node.kind === 'agent').map(node => <li key={node.id}>
         <button className="plain" onClick={() => chooseNode(node)}><AgentName role={nodeKey(node.id)}>{node.label}</AgentName></button>
-      </li>)}</ul>
+      </li>)}</AgentRoster>
     </>} inspector={inspector}>
       <div className="docket-heading"><p className="label brass">{revisionId} / Court record</p><h2>{section === 'Proceedings' ? 'Judicial proceedings' : section === 'Receipts' ? 'External inference' : section === 'Graphs' ? 'Case relationships' : 'Research record'}</h2></div>
       {(section === 'Proceedings' || section === 'Receipts') && <div className="docket-tools">
@@ -109,18 +125,18 @@ export default function ReferenceTrial({ theme }: { theme: string }) {
       </div>}
       {section === 'Proceedings' && <>
         {(filter === 'all' || filter === 'evidence') && matches(search, revisionId, verdictLabel(candidate.outcome), 'verdict mandatory gate evidence boundary observations', ...candidate.evidence.map(item => item.summary)) &&
-          <div className="verdict-record">
+          <div className="verdict-record" data-verdict={candidate.outcome}>
             <p className="label">Deterministic verdict</p><h3>{verdictLabel(candidate.outcome)}</h3>
             <p>{candidate.evidence.find(item => item.id.endsWith(':boundary'))?.summary} The verified scope is the declared eight integer inputs.</p>
             <div className="verdict-gates">{candidate.gates.map(gate =>
-              <button key={gate.id} onClick={() => setSelection({ kind: 'evidence', id: gate.evidence_ids[0] })}><span>{gate.label}</span><strong className={gate.status === 'FAIL' ? 'negative' : 'verified'}>{gate.status}</strong></button>,
+              <button key={gate.id} aria-pressed={evidenceId === gate.evidence_ids[0]} onClick={() => inspectEvidence(gate.evidence_ids[0])}><span>{gate.label}</span><strong className={gate.status === 'FAIL' ? 'negative' : 'verified'}>{gate.status}</strong><span className="gate-action" aria-hidden="true">↗</span></button>,
             )}</div>
           </div>}
         {(filter === 'all' || filter === 'advice') && <section className="docket-section"><h3>Agent submissions</h3>
           {!search && <div className="jury-status"><p>{jury.localText}.</p><button className="plain" onClick={() => navigate('Receipts')}>{jury.externalText} <span aria-hidden="true">↗</span></button></div>}
           {search && !submissions.length && <p>No matching agent submissions.</p>}
           {submissions.map(slot =>
-            <button key={slot.slot} className="submission-row" onClick={() => setSelection({ kind: 'receipt', slot })}><AgentName role={slot.role}>{roleLabel(slot.role)}</AgentName><span>{roleSummaries[slot.role]}</span><span aria-hidden="true">↗</span></button>,
+            <button key={slot.slot} className="submission-row" onClick={() => inspectReceipt(slot)}><AgentName role={slot.role}>{roleLabel(slot.role)}</AgentName><span>{roleSummaries[slot.role]}</span><span aria-hidden="true">↗</span></button>,
           )}
         </section>}
         {(filter === 'all' || filter === 'events') && <section className="docket-section"><h3>Chronological events</h3>
@@ -132,7 +148,7 @@ export default function ReferenceTrial({ theme }: { theme: string }) {
         <p><strong>{trial.actual.requests} requests · {trial.actual.tokens.toLocaleString()} reported tokens · 0 retries · $0</strong></p>
         <p>{jury.externalText}. Identical-input comparisons changed {trial.paired_jury.unchanged_flips} of {trial.paired_jury.pairs} decisions. Framing changed {trial.paired_jury.presentation_flips} of {trial.paired_jury.pairs} decisions, both Qwen abstentions.</p>
         <p className="caption">The GPT-OSS framing slot includes a local rolling-rate wait. Slot duration includes waiting. Per-model transport latency appears under Research.</p>
-        {receipts.length ? receipts.map(slot => <button className="submission-row receipt-row" key={slot.slot} onClick={() => setSelection({ kind: 'receipt', slot })}><strong>{slot.slot}</strong><span>{slot.model} · {formatState(slot.state)} · {slot.response.usage.total_tokens} tokens</span><span aria-hidden="true">↗</span></button>) : <p>No matching receipts.</p>}
+        {receipts.length ? receipts.map(slot => <button className="submission-row receipt-row" key={slot.slot} onClick={() => inspectReceipt(slot)}><strong>{slot.slot}</strong><span>{slot.model} · {formatState(slot.state)} · {slot.response.usage.total_tokens} tokens</span><span aria-hidden="true">↗</span></button>) : <p>No matching receipts.</p>}
       </section>}
       {section === 'Research' && <section className="docket-section research-record">
         <h3>Ontology and applicable law</h3><p>Lex resolved functional boundary scope and required boundary evidence. The trial retrieved no eligible precedents.</p>

@@ -68,7 +68,7 @@ export function AccountPanel({ openCase, newCase }: { openCase: (id: string) => 
     })
   }
 
-  return <main id="main" className="trial owner registry">
+  return <main id="main" className={`trial owner registry ${profile ? 'court-account' : 'court-signin'}`}>
     <h1>{profile ? 'My Cases' : 'Account'}</h1>
     <section className="owner-content community-panel">
       {!profile ? <>
@@ -93,7 +93,7 @@ export function AccountPanel({ openCase, newCase }: { openCase: (id: string) => 
             setOffset(0)
           })}>Sign out</button>
         </div>
-        <form onSubmit={event => {
+        <form className="court-filters" onSubmit={event => {
           event.preventDefault()
           const data = Object.entries(values(event.currentTarget)).filter(([, value]) => value)
           setCases([])

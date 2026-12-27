@@ -197,3 +197,28 @@ test('live preview lists exact owner-authorized payloads while execution is disa
     }
   }
 })
+
+test('canceling the native credential confirmation restores focus without dispatch', async ({ page }) => {
+  test.skip(realAccounts, 'Uses controlled local account metadata and blocks any validation request.')
+  await signIn(page, `settings-dialog-${Date.now()}`)
+  let validationRequests = 0
+  await page.route('**/account/providers/groq/validate', async route => {
+    validationRequests++
+    await route.abort()
+  })
+  await page.route('**/account/providers/groq', async route => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...await response.json(), configured: true, metadata_validation_enabled: true } })
+  })
+  await page.reload()
+  await page.getByText('Groq provider settings', { exact: true }).press('Enter')
+  const button = page.getByRole('button', { name: 'Validate with Groq' })
+  const dismissed = page.waitForEvent('dialog').then(async dialog => {
+    expect(dialog.type()).toBe('confirm')
+    expect(dialog.message()).toContain('zero inference tokens')
+    await dialog.dismiss()
+  })
+  await Promise.all([dismissed, button.press('Enter')])
+  await expect(button).toBeFocused()
+  expect(validationRequests).toBe(0)
+})

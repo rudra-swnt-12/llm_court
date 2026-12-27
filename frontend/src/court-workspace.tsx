@@ -1,19 +1,46 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { agentColor, formatState, isJuryCheckpoint, type AssessmentSlot } from './graph-model'
 
-export function CourtPanels({ rail, children, inspector }: { rail: ReactNode; children: ReactNode; inspector: ReactNode }) {
+export function useInspectorNavigation() {
+  const panel = useRef<HTMLElement>(null)
+  const trigger = useRef<HTMLElement>(null)
+  function open(mobileOnly = true) {
+    if (mobileOnly && !window.matchMedia('(max-width: 670px)').matches) return
+    const active = document.activeElement
+    if (active instanceof HTMLElement && !panel.current?.contains(active)) trigger.current = active
+    panel.current?.focus()
+  }
+  function back() {
+    if (trigger.current?.isConnected) trigger.current.focus()
+    else panel.current?.closest('.court-panels')?.querySelector<HTMLButtonElement>('.inspector-jump')?.focus()
+  }
+  return { panel, open, back }
+}
+
+export function CourtPanels({ rail, children, inspector, navigation }: {
+  rail: ReactNode; children: ReactNode; inspector: ReactNode; navigation?: ReturnType<typeof useInspectorNavigation>;
+}) {
   const [width, setWidth] = useState(25)
-  const inspectorPanel = useRef<HTMLElement>(null)
+  const fallback = useInspectorNavigation()
+  const { panel, open, back } = navigation ?? fallback
   return <div className="court-panels" style={{ '--inspector-width': `${width}%` } as React.CSSProperties}>
     <aside className="court-rail" aria-label="Case navigation">{rail}</aside>
-    <section className="court-docket" aria-label="Case proceedings"><button className="plain inspector-jump" onClick={() => inspectorPanel.current?.focus()}>Go to context inspector ↓</button>{children}</section>
-    <aside className="court-inspect" aria-label="Context inspector" ref={inspectorPanel} tabIndex={-1}>
+    <section className="court-docket" aria-label="Case proceedings"><button className="plain inspector-jump" onClick={() => open(false)}>Go to context inspector ↓</button>{children}</section>
+    <aside className="court-inspect" aria-label="Context inspector" ref={panel} tabIndex={-1}>
+      <button className="plain inspector-jump" onClick={back}>↑ Return to dossier</button>
       <details className="panel-sizing"><summary>Resize inspector</summary>
         <label>Inspector width <input aria-label="Inspector width" type="range" min="22" max="38" value={width} onChange={event => setWidth(Number(event.target.value))} /></label>
       </details>
       {inspector}
     </aside>
   </div>
+}
+
+export function AgentRoster({ children }: { children: ReactNode }) {
+  const [initiallyOpen] = useState(() => window.matchMedia('(min-width: 1001px)').matches)
+  return <details className="case-agent-roster" open={initiallyOpen}>
+    <summary className="label brass">Agent roster</summary><ul className="agent-roster">{children}</ul>
+  </details>
 }
 
 export function AgentName({ role, children }: { role: string; children: ReactNode }) {

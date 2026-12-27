@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { components } from './api-schema'
 import { api, errorMessage, investigationModes, values } from './account-api'
@@ -28,7 +28,7 @@ export function CaseGraph({ record, graph, theme }: { record: PublicCase; graph:
   const [group, setGroup] = useState<Section>('Execution')
   const [selection, setSelection] = useState('')
   const view: GraphView = group === 'Argument' ? 'Argumentation' : group
-  const slice = graphSlice(graph, view, '')
+  const slice = useMemo(() => graphSlice(graph, view, ''), [graph, view])
   const nodes = graph.nodes.filter(node => graphGroups[group].includes(node.kind))
   const selected = graph.nodes.find(node => node.id === selection)
   const edges = graph.edges.filter(edge => edge.source === selection || edge.target === selection)
@@ -91,10 +91,10 @@ export function PublicCases({ caseId, openCase, closeCase, account, theme }: {
   }, [caseId, query, offset])
 
   if (caseId) return <PublicWorkspace key={caseId} caseId={caseId} back={closeCase} account={account} theme={theme} />
-  return <main id="main" className="trial owner registry">
+  return <main id="main" className="trial owner registry court-registry">
     <h1>Public Cases</h1>
     <section className="owner-content community-panel">
-      <form onSubmit={event => {
+      <form className="court-filters" onSubmit={event => {
         event.preventDefault()
         const { since, ...data } = values(event.currentTarget)
         const params = new URLSearchParams(Object.entries(data).filter(([, value]) => value))
@@ -201,7 +201,7 @@ function PublicWorkspace({ caseId, back, account, theme }: { caseId: string; bac
     })
   }
 
-  return <main id="main" className="trial owner registry">
+  return <main id="main" className="trial owner registry court-public-case">
     <button onClick={back}>Back to public cases</button>
     {record ? <><h1>{record.title}</h1><p>{record.description}</p>
       <section className="owner-content community-panel">
@@ -223,7 +223,7 @@ function PublicWorkspace({ caseId, back, account, theme }: { caseId: string; bac
           <p>{entry.text}</p>
           {entry.resolution && <p>{entry.resolution}</p>}
           {entry.validation_evidence_id && <p>Corroborated by {entry.validation_evidence_id}</p>}
-          {profile && <form onSubmit={event => {
+          {profile && <details className="contribution-report"><summary>Report contribution</summary><form onSubmit={event => {
             event.preventDefault()
             const form = event.currentTarget
             const data = values(form)
@@ -234,8 +234,8 @@ function PublicWorkspace({ caseId, back, account, theme }: { caseId: string; bac
             })
           }}>
             <label>Report reason<input name="report" required maxLength={1000} /></label>
-            <button disabled={busy}>Report contribution</button>
-          </form>}
+            <button disabled={busy}>Submit report</button>
+          </form></details>}
         </li>)}</ul> : <p>No contributions available to this viewer.</p>}
         {profile ? <form onSubmit={submit}>
           <label>Contribution type<select value={kind} onChange={event => { setKind(event.target.value); setTarget('') }}>

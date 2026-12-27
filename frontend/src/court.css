@@ -233,3 +233,131 @@ code, pre, kbd { font-family: var(--label); }
   .inspector-jump { display: inline-block; font-size: .79rem; color: var(--brass); padding-inline: 0; margin-bottom: .4rem; }
 }
 .graph-key { margin: .35rem 0 .55rem; }
+
+/* Editorial and docket hierarchy */
+:root { --rule-subtle: #37393e; }
+:root[data-theme="light"] { --rule-subtle: #c2bcab; }
+.court-hero {
+  grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr);
+  gap: clamp(1.75rem, 4.5vw, 5.2rem);
+  min-height: 0;
+  padding-block: clamp(3rem, 7vw, 6.7rem) clamp(3rem, 6vw, 5.6rem);
+}
+.court-hero h1 {
+  max-width: none;
+  margin-block: .27em .19em;
+  font-size: clamp(4.35rem, 7.25vw, 8.2rem);
+  line-height: .87;
+}
+.court-hero h1 .hero-statement { display: block; color: var(--text); }
+.specimen-link { color: var(--brass); font: .82rem var(--label); padding: .5rem 0; margin-top: .35rem; }
+.specimen-link:hover { text-decoration: underline; }
+.court-deck { max-width: 34ch; }
+.court-specimen { align-self: end; }
+.court-section { padding-block: clamp(2.35rem, 5vw, 4.8rem); }
+.architecture-selector button { min-height: 70px; }
+.court-entry { border-top: 3px solid var(--brass); }
+.case-masthead { padding-block: clamp(1.35rem, 3vw, 2.75rem) 1.4rem; }
+.case-masthead h1 { font-size: clamp(3.05rem, 5.35vw, 6rem); }
+.case-agent-roster { border-top: 1px solid var(--rule-subtle); }
+.case-agent-roster summary { padding: .65rem 0 .35rem; }
+.agent-roster button { min-height: 36px; }
+.agent-name::before { border-left-width: 4px; height: .84em; }
+.court-rail nav button[aria-current] { border-left-width: 3px; padding-left: .46rem; font-weight: 600; }
+.court-inspect { border-top: 3px solid var(--brass); }
+.court-inspect:focus-visible, .source-card:focus-visible { outline-offset: -3px; }
+.court-inspect > .label { margin-bottom: .3rem; }
+.court-inspect > .caption { margin-top: .15rem; }
+.verdict-record[data-verdict="GUILTY_REVISION_REQUIRED"] { border-left-color: var(--alert); }
+.verdict-record[data-verdict="ACQUITTED"] { border-left-color: var(--pass); }
+.verdict-gates button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 1rem;
+  align-items: center;
+  gap: .6rem;
+  min-height: 43px;
+  padding-inline: .3rem;
+}
+.verdict-gates button[aria-pressed="true"] { background: var(--raised); }
+.gate-action, .evidence-source-link { color: var(--brass); }
+.evidence-source-link { display: inline-block; min-height: 32px; padding-block: .25rem; font-size: .87rem; }
+.evidence-table .failed-check { background: var(--raised); font-weight: 600; }
+.docket-section > h3 { border-bottom: 1px solid var(--line); padding-bottom: .4rem; }
+.jury-status { border-left: 3px solid var(--agent-jury); }
+.checkpoint-context { color: var(--muted); border-left: 2px solid var(--agent-jury); padding-left: .5rem; }
+
+.graph-key { color: var(--muted); font-size: .85rem; }
+.graph-note { border-bottom: 1px solid var(--line); }
+.graph-search { margin-block: .65rem; display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr); gap: .35rem .75rem; }
+.graph-search label { font-size: .8rem; color: var(--muted); }
+.graph-search input { min-width: 0; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: .55rem; font: inherit; font-size: .85rem; }
+.graph-search :is(p, ul) { grid-column: 1 / -1; margin: .2rem 0; }
+.graph-search p { color: var(--muted); font-size: .8rem; }
+.graph-search ul { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; }
+.graph-search button { font-size: .8rem; max-width: 100%; overflow-wrap: anywhere; }
+.graph-edge-inspector { border-left: 3px solid var(--brass); background: var(--panel); margin-block: .6rem; padding: .65rem .85rem; }
+.graph-edge-inspector :is(p, dl) { margin: .2rem 0; }
+.graph-edge-inspector dl { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.graph-edge-inspector dd { margin: 0; }
+.graph-edge-inspector dt { font-size: .78rem; color: var(--muted); }
+.graph-edge-inspector button { text-align: left; overflow-wrap: anywhere; }
+.graph-list { border-block: 1px solid var(--line); padding-block: .12rem; }
+.graph-list summary { font-weight: 600; }
+.graph-list h3 { margin: .45rem 0; font: 600 1rem var(--structure); }
+.graph-list ul { margin-block: 0 .7rem; }
+.graph-list li { overflow-wrap: anywhere; }
+.network-controls button { min-width: 42px; min-height: 36px; }
+
+.registry > h1 { font-size: clamp(3.15rem, 6vw, 6rem); line-height: .98; }
+.court-signin .owner-content { max-width: 34rem; border-top: 3px solid var(--brass); }
+:is(.court-signin, .court-account, .court-registry, .court-public-case) .community-panel h2 {
+  font: 600 clamp(1.25rem, 2.4vw, 2.25rem)/1.15 var(--structure);
+  margin-block: .6rem .25rem;
+}
+.court-registry > .owner-content, .court-public-case > .owner-content { max-width: none; }
+.community-panel .court-filters {
+  margin: .1rem 0 .7rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.court-filters label:first-child { grid-column: span 2; }
+.community-panel .case-list { margin-block: 0; padding-left: 0; list-style: none; }
+.case-list li { padding-block: .75rem; border-bottom: 1px solid var(--rule-subtle); }
+.court-public-case > .owner-content > .community-panel { border-block: 1px solid var(--line); padding-block: .9rem; }
+.court-public-case form { max-width: 51rem; }
+
+@media (max-width: 1000px) {
+  .court-hero { padding-block: 3.8rem; }
+  .court-hero h1 { font-size: clamp(4rem, 7.6vw, 6.5rem); }
+  .community-panel .court-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 670px) {
+  .court-hero { grid-template-columns: 1fr; gap: 1.7rem; padding-block: 2.65rem 2.9rem; }
+  .court-hero h1 { font-size: clamp(3.4rem, 13.5vw, 5.35rem); }
+  .court-deck { max-width: 29ch; }
+  .court-actions { margin-top: 1rem; gap: .2rem .6rem; }
+  .court-rail nav, .revision-picks { margin-bottom: .55rem; }
+  .case-masthead .case-seal { padding-block: .12rem; }
+  .court-inspect .inspector-jump { margin-bottom: .2rem; }
+  .graph-search { grid-template-columns: 1fr; }
+  .network-canvas { height: 345px; }
+  .court-filters label:first-child { grid-column: 1 / -1; }
+}
+.contribution-report { font-size: .85rem; color: var(--muted); }
+.contribution-report form { margin-block: .45rem; }
+.network-controls {
+  position: static;
+  justify-content: flex-end;
+  padding: .35rem;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+main[tabindex="-1"]:focus-visible { outline: none; }
+main[tabindex="-1"]:focus-visible h1 {
+  text-decoration: underline;
+  text-decoration-color: var(--brass);
+  text-decoration-thickness: 2px;
+  text-underline-offset: .16em;
+}

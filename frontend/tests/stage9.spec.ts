@@ -45,9 +45,9 @@ test('evidence, source and graph selection keep the same revision', async ({ pag
   await expect(inspector.getByRole('row', { name: '18 true false · Fail' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'REV-001 Original candidate' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Argumentation Graph' }).click()
-  await expect(graph.getByRole('button', { name: /Declared integer boundary FAIL/ })).toBeVisible()
+  await expect(graph.getByRole('button', { name: 'Declared integer boundary FAIL · REV-001', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Knowledge Graph' }).click()
-  await expect(graph.getByRole('button', { name: 'RequiredBoundaryEvidence' })).toBeVisible()
+  await expect(graph.getByRole('button', { name: 'RequiredBoundaryEvidence', exact: true })).toBeVisible()
 })
 
 test('reference and editorial screens fit the approved widths in both themes', async ({ page }) => {
@@ -109,4 +109,66 @@ test('the main Stage 9 surfaces pass automated WCAG 2.2 AA rules', async ({ page
       expect(result.violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(node => node.target) }))).toEqual([])
     }
   }
+})
+
+test('mobile keyboard focus follows evidence and returns to the initiating gate', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#reference')
+  await expect(page.getByRole('heading', { name: 'Judicial proceedings' })).toBeVisible()
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  const skip = page.getByRole('link', { name: 'Skip to content' })
+  await expect(skip).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+  expect(new URL(page.url()).hash).toBe('#reference')
+  const gate = page.getByRole('button', { name: 'Declared integer boundary FAIL' })
+  await gate.focus()
+  await page.keyboard.press('Enter')
+  const inspector = page.getByRole('complementary', { name: 'Context inspector' })
+  await expect(inspector).toBeFocused()
+  await expect(inspector.getByRole('row', { name: '18 true false · Fail' })).toBeVisible()
+  await expect(inspector).toMatchAriaSnapshot(`
+    - complementary "Context inspector":
+      - heading "Declared boundary" [level=3]
+      - link "Inspect source line 2 ↓"
+      - table "Independent observations"
+  `)
+  await inspector.getByRole('link', { name: 'Inspect source line 2' }).press('Enter')
+  await expect(page.locator('#reference-source')).toBeFocused()
+  await inspector.getByRole('button', { name: 'Return to dossier' }).press('Enter')
+  await expect(gate).toBeFocused()
+  expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true)
+  expect(await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.gate-action')!).animationDuration))).toBeLessThan(.001)
+})
+
+test('graph search, keyboard relationships and viewport zoom preserve the recorded revision', async ({ page }) => {
+  await page.goto('/#reference')
+  await page.getByRole('button', { name: 'Graphs', exact: true }).press('Enter')
+  await page.getByRole('button', { name: 'Knowledge Graph' }).press('Enter')
+  const graph = page.getByRole('region', { name: 'Case graphs' })
+  const search = graph.getByRole('searchbox', { name: 'Find graph nodes' })
+  await search.fill('unavailable finding')
+  await expect(graph.getByRole('status').filter({ hasText: 'No matching nodes' })).toBeVisible()
+  await search.fill('functional')
+  await expect(graph.getByRole('status').filter({ hasText: '1 matching node' })).toBeVisible()
+  await graph.getByRole('button', { name: 'FunctionalBoundary' }).press('Enter')
+  await expect(page.getByRole('complementary', { name: 'Context inspector' })).toContainText('FunctionalBoundary')
+  await page.getByRole('button', { name: 'Revision Graph' }).press('Enter')
+  await expect(search).toHaveValue('')
+  const initial = await graph.locator('.network-canvas').screenshot()
+  await graph.getByRole('button', { name: 'Zoom in' }).press('Enter')
+  expect((await graph.locator('.network-canvas').screenshot()).equals(initial)).toBe(false)
+  await graph.getByRole('button', { name: 'Fit', exact: true }).press('Enter')
+  await graph.getByText('Accessible node and relationship list').press('Enter')
+  const lineage = graph.getByRole('button', { name: /REV-001 → REV-002 · revised as/ })
+  await lineage.press('Enter')
+  const relationship = graph.getByRole('region', { name: 'Selected relationship' })
+  await expect(relationship).toBeFocused()
+  await expect(relationship).toContainText('revised as')
+  await relationship.getByRole('button', { name: 'Return to relationship list' }).press('Enter')
+  await expect(lineage).toBeFocused()
+  await relationship.getByRole('button', { name: 'REV-002', exact: true }).press('Enter')
+  await expect(page.getByRole('button', { name: 'REV-002 Repaired revision' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('complementary', { name: 'Context inspector' })).toContainText('return n <= 18')
 })
