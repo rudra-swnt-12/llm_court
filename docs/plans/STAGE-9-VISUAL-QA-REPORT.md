@@ -1,5 +1,7 @@
 # Stage 9 visual QA and release hardening
 
+Rudra subsequently approved the visual design and interactions after personal Chrome review at `74b3917`. Firefox and manual screen-reader checks remain open. See [visual acceptance](VISUAL-ACCEPTANCE.md).
+
 Baseline `a1bf855`. The audit reviewed all 86 existing Stage 9 browser captures in grouped contact sheets, examined representative captures at full size, and added 16 missing baseline registry and sign-in captures. Paired captures cover both themes, the 390, 768, 1280 and 1440 px widths, the four graphs, the reference and owner workspaces, and connected accounts, registry and community fixtures.
 
 ## Visual findings and refinements

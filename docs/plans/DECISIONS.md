@@ -49,3 +49,9 @@
 - Keep real role assessments separate from authoritative evidence, the sealed verdict, synthetic fixtures and public case records.
 - Account provider reservations are held until usage is trustworthy. Recovery does not resend an interrupted slot.
 - Keep tenant calibration scoped to the owner even through correlated-cluster deduplication.
+
+
+## Stage 9 visual freeze
+
+- Rudra approved the visual design and interactions after personal Chrome review of `74b3917`. Freeze its design system, frontend architecture and product scope. Keep Firefox validation and manual screen-reader verification as separate outstanding release checks.
+- Retain the published offline and live fixtures as regression and descriptive evidence. The proposed independent research evaluation has a separate approval gate before implementation or execution.

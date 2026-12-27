@@ -1,5 +1,11 @@
 # Implementation status
 
+## Stage 9 visual approval and next phase
+
+Stage 9 is visually approved by Rudra after personal Chrome review at `74b3917`. The design system, frontend architecture and product scope are frozen. Firefox validation and manual screen-reader testing remain outstanding release checks. See [visual acceptance](VISUAL-ACCEPTANCE.md).
+
+The next phase is independent research evaluation. The [as-built audit](../research/INDEPENDENT-EVALUATION-AUDIT.md) and [implementation plan](../research/INDEPENDENT-EVALUATION-PLAN.md) are ready for review. Research implementation and experiment execution await separate approval.
+
 ## First bounded owner live trial
 
 One separately approved owner case sealed with ten validated live responses, 3,600 reconciled tokens and USD 0 cost. The original required revision and its independently verified repair was acquitted. Stage 9 subsequently used the sealed result as its inspectable reference replay. See the [trial report](../research/BOUNDED-OWNER-TRIAL.md) and [readiness assessment](../research/STAGE-9-BACKEND-READINESS.md).
@@ -30,8 +36,8 @@ Validated baseline `c40e6a4` remains an ancestor of the local `development/intel
 | M7 | Locally validated subset | Human Jury, structured objections, proposed evidence, owner reviews, moderation and linked retrials. Contributions remain advisory. Broader policy grounding remains open. |
 | M8 | Locally validated subset | Human, synthetic and live model assessments remain separately identifiable. Synthetic calibration and deduplication are tenant-scoped. Real calibration and larger blinded experiments remain open. |
 | M9 | Locally validated subset | Preserved typed routing, checkpoints and four profiles. Owner-approved live advisory slots run in the existing graph and are lease-fenced. Verified evidence continues to decide the authoritative verdict. |
-| M10 | Locally validated subset | Stage 9 visual QA refined the landing, connected workflows and recorded-case graphs. Chrome and WebKit verification passed. Firefox launch and manual screen-reader verification remain open. See the [visual QA report](STAGE-9-VISUAL-QA-REPORT.md). |
-| M11 | Offline-validated subset | Frozen offline records, live Jury smoke and first bounded owner trial are recorded separately. Larger independently labelled research remains open. |
+| M10 | Stage 9 visually approved and frozen | Personal Chrome approval applies to `74b3917`. Browser QA passed in Chrome and WebKit. Firefox validation and manual screen-reader verification remain open release checks. |
+| M11 | Existing runs retained. Next protocol pending approval. | Frozen offline cases and prior live observations are separate evidence. The proposed independent protocol covers new custody, ground truth, baselines and ablations. |
 | M12 | Locally validated subset | Hosted Supabase Auth and controlled tenant checks passed. Account recovery, global production rate limiting, isolation execution and operation remain open. |
 
 Read the [audited baseline](INTELLIGENCE-BASELINE.md), [approved continuation plan](INTELLIGENCE-UPGRADE.md), [updated traceability](TRACEABILITY.md) and [exact smoke proposal](M11-LIVE-READINESS-SMOKE.md). Approval covers Stages 1–9 on the development branch. External execution, deployment and merge remain separately gated.

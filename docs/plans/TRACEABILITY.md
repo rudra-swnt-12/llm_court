@@ -211,6 +211,8 @@ Evidence aliases refer to the following repository files.
 
 ## Stage 9 visual QA
 
+Rudra personally approved the Stage 9 visual design and interactions in Chrome at `74b3917`. The design system, frontend architecture and product scope are frozen. Firefox and manual screen-reader testing remain outstanding release checks. [Visual acceptance](VISUAL-ACCEPTANCE.md)
+
 | Requirement | Status | Evidence and remaining scope |
 | --- | --- | --- |
 | Independent screen-by-screen audit and refinement | Reviewed locally | Before/after browser captures and report cover all existing Stage 9 screenshots plus signed-out account and registry. Editorial composition, agent attribution and workflow hierarchy refined. |
@@ -218,3 +220,12 @@ Evidence aliases refer to the following repository files.
 | Cross-browser and accessibility | Validated subset | Chrome and WebKit passed the local suite. Firefox runtime exits before page load. Automated WCAG rules, keyboard, native confirmation cancel, reduced motion and accessible tree verification passed. Manual screen-reader listening remains open. |
 | Performance | Measured locally | Matched production builds with cold and warm Chrome visits, font loading, layout shift, interaction readiness, lazy chunks and JavaScript heap. No hosted measurements. |
 | Privacy, backend and deployment boundary | Validated locally | Backend and connected browser suites, API and migration drift, and redacted release scans. The accepted trial, server authority and inference flags remain unchanged. |
+
+
+## Proposed independent research phase
+
+| Requirement | Status | Acceptance evidence proposed |
+| --- | --- | --- |
+| Independent, reproducible ground truth | Pending plan approval | Frozen external review, split-by-family isolation, independent oracle and label custody, sealed predictions and an independently rerun artifact. |
+| Five-mechanism benchmarking and ablations | Pending plan approval | Five preregistered mechanism contrasts, deterministic and resource-matched baselines, invariant authority and scoped held-out uncertainty. |
+| Research budget and scientific reporting | Pending plan approval | USD 0 offline limits, explicit evidence tiers, per-case failures and paired effects, and separate approval for any later live study. |
