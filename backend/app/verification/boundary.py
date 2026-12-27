@@ -7,8 +7,8 @@ from hashlib import sha256
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.court.verdict import Gate, GateStatus, Outcome, adjudicate
+from app.verification.parsing import MAX_SOURCE_BYTES, parse_source
 
-MAX_SOURCE_BYTES = 16_384
 MAX_CASES = 128
 BOUNDARY_POLICY = "boundary-function/v1"
 
@@ -97,7 +97,7 @@ def verify_boundary(
         syntax = Gate(id=syntax.id, label=syntax.label, status=GateStatus.FAIL, evidence_ids=(evidence_id,))
     elif len(encoded) <= MAX_SOURCE_BYTES:
         try:
-            tree = ast.parse(source)
+            tree = parse_source(source)
             compile(tree, "<candidate>", "exec")
         except SyntaxError as error:
             evidence_id = record("syntax", "Python rejected the source.", error.lineno)
@@ -159,7 +159,7 @@ def propose_boundary_repair(source: str, criterion: BoundaryCriterion, original:
         return None
     if original.content_hash != sha256(source.encode("utf-8")).hexdigest():
         return None
-    matched = comparison(ast.parse(source), criterion.function)
+    matched = comparison(parse_source(source), criterion.function)
     if matched is None:
         return None
     expression = matched[0]

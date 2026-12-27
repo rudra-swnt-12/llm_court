@@ -3,7 +3,7 @@
 Implement the approved E0–E5 roadmap on the development branch. The frontend, sealed research artifacts and confirmatory custody lock are frozen. Existing verification profiles and persisted identifiers retain their semantics. The new profile treats submitted Python as inert data.
 
 - [x] E0. Reproduce backend, frontend and connected fixture baseline.
-- [ ] E1. Budget parser work and add a typed versioned finite-domain profile.
+- [x] E1. Budget parser work and add a typed versioned finite-domain profile.
 - [ ] E2. Refine precedent relevance and check mechanism provenance.
 - [ ] E3. Exercise fenced worker failure and authorization regressions.
 - [ ] E4. Separate operational services and verify build, migration and restore.

@@ -5,6 +5,7 @@ import ast
 from pydantic import BaseModel, ConfigDict
 
 from app.verification.boundary import MAX_SOURCE_BYTES, BoundaryCriterion, comparison
+from app.verification.parsing import parse_source
 
 
 class BoundaryCertificate(BaseModel):
@@ -24,7 +25,7 @@ def prove_boundary(source: str, criterion: BoundaryCriterion) -> BoundaryCertifi
     if len(source.encode()) > MAX_SOURCE_BYTES or domain[0] > domain[1]:
         return unsupported
     try:
-        expression = comparison(ast.parse(source), criterion.function)
+        expression = comparison(parse_source(source), criterion.function)
     except (SyntaxError, ValueError, RecursionError):
         return unsupported
     if expression is None:

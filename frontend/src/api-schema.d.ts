@@ -1426,7 +1426,7 @@ export interface components {
              * @default comparison
              * @enum {string}
              */
-            verifier_profile: "comparison" | "predicate" | "predicate_membership" | "predicate_literal_match";
+            verifier_profile: "comparison" | "predicate" | "predicate_membership" | "predicate_literal_match" | "predicate_locals";
         };
         /** Judgement */
         Judgement: {

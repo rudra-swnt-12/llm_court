@@ -7,6 +7,8 @@ from io import BytesIO
 from pathlib import PurePosixPath
 from zipfile import BadZipFile, ZipFile
 
+from app.verification.parsing import parse_source
+
 MAX_ARCHIVE_BYTES = 1_048_576
 MAX_ENTRIES = 128
 MAX_EXPANDED_BYTES = 2_097_152
@@ -35,7 +37,7 @@ def analyze_file(path: PurePosixPath, source: str) -> dict:
         "sha256": sha256(source.encode("utf-8")).hexdigest(), "status": "parsed", "symbols": [], "imports": [],
     }
     try:
-        tree = ast.parse(source)
+        tree = parse_source(source)
     except (SyntaxError, RecursionError, ValueError):
         result["status"] = "unparsed"
         return result

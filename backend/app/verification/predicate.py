@@ -13,6 +13,8 @@ from app.verification.boundary import (
     Verification,
     verify_boundary,
 )
+from app.verification.locals_profile import PROFILE, verify_locals
+from app.verification.parsing import parse_source
 
 type Integer = Callable[[int], int]
 type Predicate = Callable[[int], bool]
@@ -123,7 +125,7 @@ def return_statements(body: list[ast.stmt], parameter: str, allow_membership: bo
 
 
 def interpret(source: str, function: str, allow_membership: bool, allow_match: bool) -> Predicate:
-    tree = ast.parse(source)
+    tree = parse_source(source)
     if sum(1 for _ in ast.walk(tree)) > 96:
         raise UnsupportedPredicate
     match tree.body:
@@ -152,7 +154,7 @@ def verify_predicate(
         return baseline
     try:
         evaluate = interpret(source, criterion.function, allow_membership, allow_match)
-    except (UnsupportedPredicate, RecursionError):
+    except (ValueError, RecursionError):
         return baseline
 
     observations = tuple(Observation(
@@ -174,6 +176,8 @@ def verify_predicate(
 
 
 def verify_profile(source: str, revision_id: str, criterion: BoundaryCriterion, profile: str) -> Verification:
+    if profile == PROFILE:
+        return verify_locals(source, revision_id, criterion)
     if profile in {"predicate", "predicate_membership", "predicate_literal_match"}:
         return verify_predicate(source, revision_id, criterion,
                                 allow_membership=profile != "predicate", allow_match=profile == "predicate_literal_match")
