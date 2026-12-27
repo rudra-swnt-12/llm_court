@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import type { juryPresentation } from './graph-model'
 import type { components } from './api-schema'
 
 type IntelligenceRecord = components['schemas']['InvestigationIntelligence']
@@ -8,7 +9,7 @@ type OfflineSummary = components['schemas']['OfflineSummary']
 const short = (name: string) => name.split(':').at(-1)
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`
 
-export function IntelligencePanel({ caseId }: { caseId: string }) {
+export function IntelligencePanel({ caseId, jury: juryStatus }: { caseId: string; jury?: ReturnType<typeof juryPresentation> }) {
   const [record, setRecord] = useState<IntelligenceRecord | null>(null)
   const [error, setError] = useState('')
   const [selection, setSelection] = useState('')
@@ -38,7 +39,7 @@ export function IntelligencePanel({ caseId }: { caseId: string }) {
       <details>
         <summary>Execution activity</summary>
         {record.route.judicial_policy && <p>{record.route.judicial_policy.reason}</p>}
-        <ul>{record.route.activity.map(item => <li key={item.id}><strong>{item.actor}</strong> · {item.state} · {item.summary}</li>)}</ul>
+        <ul>{record.route.activity.map(item => <li key={item.id}><strong>{item.actor}</strong> · {item.id === 'jury' && juryStatus?.jury.length ? `${juryStatus.localText}. ${juryStatus.externalText}.` : `${item.state} · ${item.summary}`}</li>)}</ul>
         <ul>{(record.route.edges ?? []).map(edge =>
           <li key={`${edge.source}:${edge.target}:${edge.kind}`}>{edge.source} → {edge.target} · {edge.kind}</li>,
         )}</ul>
@@ -147,7 +148,7 @@ export function OfflineResearchSummary() {
 type TrialGraphView = components['schemas']['TrialGraphView']
 type Filing = components['schemas']['OwnerFiling']
 
-export function TrialRelationships({ caseId }: { caseId: string }) {
+export function TrialRelationships({ caseId, onFiling }: { caseId: string; onFiling?: () => void }) {
   const [graph, setGraph] = useState<TrialGraphView | null>(null)
   const [filings, setFilings] = useState<Filing[]>([])
   const [kind, setKind] = useState<'objection' | 'counterargument'>('objection')
@@ -198,6 +199,7 @@ export function TrialRelationships({ caseId }: { caseId: string }) {
               throw new Error(typeof body.detail === 'string' ? body.detail : 'Filing was rejected.')
             }
             form.reset()
+            onFiling?.()
             await load()
           } catch (problem) {
             setFailure(problem instanceof Error ? problem.message : 'Filing was rejected.')

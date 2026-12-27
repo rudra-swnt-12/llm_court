@@ -38,7 +38,8 @@ test('owner audits original source and reviews a selected policy', async ({ page
   await run(page)
   await expect(page.getByRole('heading', { name: 'REV-001 · GUILTY REVISION REQUIRED' })).toBeVisible()
   await page.getByText('Source and content hash').click()
-  await expect(page.locator('pre')).toHaveText(original)
+  await expect(page.getByRole('region', { name: 'Case proceedings' }).locator('pre')).toHaveText(original)
+  await expect(page.getByRole('complementary', { name: 'Context inspector' }).getByText('return age < 18')).toBeVisible()
 
   await page.getByRole('button', { name: 'Start another case' }).click()
   await page.getByLabel('Mode').selectOption('POLICY_REVIEW')

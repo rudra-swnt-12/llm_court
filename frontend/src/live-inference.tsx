@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { components } from './api-schema'
+import { juryPresentation } from './graph-model'
 import { api, errorMessage } from './account-api'
 
 type Preview = components['schemas']['LivePreview']
@@ -59,6 +60,7 @@ export function LiveReceipts({ caseId }: { caseId: string }) {
     }}>Load live advisory receipt</button>
     {receipt && <>
       <p>{receipt.request_attempts} chargeable attempts · {receipt.reported_tokens} provider-reported tokens · {receipt.held_tokens} uncertain tokens held</p>
+      {juryPresentation(undefined, receipt.receipt).jury.length > 0 && <p>{juryPresentation(undefined, receipt.receipt).externalText}.</p>}
       {receipt.paired_jury && <p>Live Jury comparisons: {receipt.paired_jury.pairs} matched pairs · {receipt.paired_jury.presentation_flips} presentation changes · {receipt.paired_jury.unchanged_flips} repeat changes</p>}
       <ul>{receipt.receipt.map(call => <li key={call.slot}>
         {call.slot} · {call.model} · {call.state}

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { RecordedEvents } from './court-workspace'
+import type { juryPresentation } from './graph-model'
 import type { components } from './api-schema'
 
 type TrialEvent = components['schemas']['TrialEvent']
@@ -8,7 +10,7 @@ export function projectTimeline<T extends TrialEvent>(events: readonly T[]): T[]
   return Array.from(distinct.values()).sort((a, b) => a.sequence - b.sequence)
 }
 
-export function TrialTimeline({ caseId, state }: { caseId: string; state: string }) {
+export function TrialTimeline({ caseId, state, jury }: { caseId: string; state: string; jury?: ReturnType<typeof juryPresentation> }) {
   const [events, setEvents] = useState<TrialEvent[]>([])
   const [visible, setVisible] = useState(false)
   const [error, setError] = useState('')
@@ -44,7 +46,7 @@ export function TrialTimeline({ caseId, state }: { caseId: string; state: string
     <details onToggle={event => setVisible(event.currentTarget.open)}>
       <summary>Retained trial timeline</summary>
       {error && <p role="alert">{error}</p>}
-      <ol>{events.map(event => <li key={event.event_id}>{event.summary}</li>)}</ol>
+      <RecordedEvents events={events} jury={jury?.jury.length ? jury : undefined} />
     </details>
   )
 }

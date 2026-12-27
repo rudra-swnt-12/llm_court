@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { components } from './api-schema'
 import { api, errorMessage, investigationModes, values } from './account-api'
 import { projectTimeline } from './trial-events'
+import { graphSlice, type GraphView } from './graph-model'
+
+import { LoadBoundary } from './load-boundary'
+
+const Network = lazy(() => import('./network'))
 
 type PublicCase = components['schemas']['PublicCase']
 type Summary = components['schemas']['PublicCaseSummary']
@@ -18,9 +23,12 @@ const graphGroups = {
   Revision: ['revision'],
 }
 
-export function CaseGraph({ record, graph }: { record: PublicCase; graph: Graph }) {
+export function CaseGraph({ record, graph, theme }: { record: PublicCase; graph: Graph; theme: string }) {
+  const [drawing, setDrawing] = useState(false)
   const [group, setGroup] = useState<Section>('Execution')
   const [selection, setSelection] = useState('')
+  const view: GraphView = group === 'Argument' ? 'Argumentation' : group
+  const slice = graphSlice(graph, view, '')
   const nodes = graph.nodes.filter(node => graphGroups[group].includes(node.kind))
   const selected = graph.nodes.find(node => node.id === selection)
   const edges = graph.edges.filter(edge => edge.source === selection || edge.target === selection)
@@ -42,6 +50,11 @@ export function CaseGraph({ record, graph }: { record: PublicCase; graph: Graph 
     <div className="controls" aria-label="Graph views">{(Object.keys(graphGroups) as Section[]).map(label =>
       <button key={label} aria-pressed={group === label} type="button" onClick={() => setGroup(label)}>{label} graph</button>,
     )}</div>
+    <details onToggle={event => setDrawing(event.currentTarget.open)}><summary>Interactive graph drawing</summary>
+      {drawing && (slice.nodes.length ? <LoadBoundary fallback={<p role="status">Interactive drawing unavailable. Use the entity selector below.</p>}><Suspense fallback={<p role="status">Loading interactive graph…</p>}>
+        <Network graph={slice} view={view} theme={theme} selected={selection} onSelect={node => inspect(node.id)} />
+      </Suspense></LoadBoundary> : <p>No retained relationships in this public snapshot.</p>)}
+    </details>
     <label>{group} entities<select value={nodes.some(node => node.id === selection) ? selection : ''} onChange={event => setSelection(event.target.value)}>
       <option value="">Select an entity</option>
       {nodes.map(node => <option key={node.id} value={node.id}>{node.label}{node.revision_id ? ` · ${node.revision_id}` : ''}</option>)}
@@ -59,8 +72,8 @@ export function CaseGraph({ record, graph }: { record: PublicCase; graph: Graph 
   </section>
 }
 
-export function PublicCases({ caseId, openCase, closeCase, account }: {
-  caseId: string | null; openCase: (id: string) => void; closeCase: () => void; account: () => void;
+export function PublicCases({ caseId, openCase, closeCase, account, theme }: {
+  caseId: string | null; openCase: (id: string) => void; closeCase: () => void; account: () => void; theme: string;
 }) {
   const [cases, setCases] = useState<Summary[]>([])
   const [query, setQuery] = useState('')
@@ -77,7 +90,7 @@ export function PublicCases({ caseId, openCase, closeCase, account }: {
     return () => { active = false }
   }, [caseId, query, offset])
 
-  if (caseId) return <PublicWorkspace key={caseId} caseId={caseId} back={closeCase} account={account} />
+  if (caseId) return <PublicWorkspace key={caseId} caseId={caseId} back={closeCase} account={account} theme={theme} />
   return <main id="main" className="trial owner registry">
     <h1>Public Cases</h1>
     <section className="owner-content community-panel">
@@ -112,7 +125,7 @@ export function PublicCases({ caseId, openCase, closeCase, account }: {
   </main>
 }
 
-function PublicWorkspace({ caseId, back, account }: { caseId: string; back: () => void; account: () => void }) {
+function PublicWorkspace({ caseId, back, account, theme }: { caseId: string; back: () => void; account: () => void; theme: string }) {
   const base = `/public-cases/${caseId}`
   const [record, setRecord] = useState<PublicCase | null>(null)
   const [graph, setGraph] = useState<Graph | null>(null)
@@ -202,7 +215,7 @@ function PublicWorkspace({ caseId, back, account }: { caseId: string; back: () =
           <details key={item.id}><summary>Published source · {item.id}</summary><pre>{item.source}</pre></details>,
         )}
         <details><summary>Replay activity</summary><ol>{projectTimeline(record.timeline).map(event => <li key={event.event_id}>{event.summary}</li>)}</ol></details>
-        {graph && <CaseGraph record={record} graph={graph} />}
+        {graph && <CaseGraph record={record} graph={graph} theme={theme} />}
         <h2>Community contributions</h2>
         <p>Human assessments and community submissions are advisory. Jury assessments for a round become visible after you submit your own.</p>
         {entries.length ? <ul className="case-list">{entries.map(entry => <li key={entry.id}>

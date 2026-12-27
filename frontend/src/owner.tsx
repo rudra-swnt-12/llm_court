@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { OwnerWorkbench } from './owner-workbench'
+import type { juryPresentation } from './graph-model'
 import { LiveApproval, LiveReceipts } from './live-inference'
 import { CasePublication } from './case-publication'
 import { TrialTimeline } from './trial-events'
@@ -106,7 +108,7 @@ function exportReport(investigation: Investigation) {
   downloadText(`llm-court-${investigation.id}.txt`, lines.join('\n'))
 }
 
-export function OwnerInvestigation({ initialCase }: { initialCase?: string }) {
+export function OwnerInvestigation({ initialCase, theme }: { initialCase?: string; theme: string }) {
   const [token, setToken] = useState('')
   const [session, setSession] = useState(false)
   const [account, setAccount] = useState(false)
@@ -330,6 +332,11 @@ export function OwnerInvestigation({ initialCase }: { initialCase?: string }) {
     }
   }
 
+  function renderInvestigation(render: (jury?: ReturnType<typeof juryPresentation>, refresh?: () => void) => React.ReactNode) {
+    if (!investigation || investigation.state !== 'completed') return render()
+    return <OwnerWorkbench key={investigation.id} caseId={investigation.id} candidates={investigation.result?.candidates ?? []} account={Boolean(account)} theme={theme}>{render}</OwnerWorkbench>
+  }
+
   return (
     <main id="main" className="trial owner">
       <div className="trial-title">
@@ -420,9 +427,10 @@ export function OwnerInvestigation({ initialCase }: { initialCase?: string }) {
         </form>
       )}
       {investigation && (
-        <section className="owner-content">
+        <section className={investigation.state === 'completed' ? 'owner-content owner-workspace' : 'owner-content'}>
           <h2 aria-live="polite">{stateLabels[investigation.state]}</h2>
-          <p className="caption">CASE {investigation.id}</p>
+          <p className="caption entity-identifier">CASE {investigation.id}</p>
+          {renderInvestigation((jury, refreshGraph) => <>
           {investigation.state === 'awaiting_confirmation' && (
             <>
               {investigation.request.mode === 'POLICY_REVIEW'
@@ -446,11 +454,11 @@ export function OwnerInvestigation({ initialCase }: { initialCase?: string }) {
               : <button disabled={pending} onClick={() => control('pause')}>Pause investigation</button>}
             <button disabled={pending} onClick={() => control('cancel')}>Cancel investigation</button>
           </div>}
-          <TrialTimeline caseId={investigation.id} state={investigation.state} />
+          <TrialTimeline caseId={investigation.id} state={investigation.state} jury={jury} />
           {account && investigation.state !== 'awaiting_confirmation' && <LiveReceipts key={investigation.id} caseId={investigation.id} />}
           {investigation.state === 'completed' && <>
-            <IntelligencePanel caseId={investigation.id} />
-            <TrialRelationships caseId={investigation.id} />
+            <IntelligencePanel caseId={investigation.id} jury={jury} />
+            <TrialRelationships caseId={investigation.id} onFiling={refreshGraph} />
             <CasePublication key={investigation.id} caseId={investigation.id} />
             <OfflineResearchSummary />
           </>}
@@ -503,6 +511,7 @@ export function OwnerInvestigation({ initialCase }: { initialCase?: string }) {
             </form>
           </details>}
           <button onClick={() => { setInvestigation(null); setRetry(null); setError(''); setPreviousCase(null); setAppealRetry(null); setAppealCategory('corrected_criterion') }}>Start another case</button>
+          </>)}
         </section>
       )}
       {error && <p role="alert" className="owner-error">{error}</p>}
