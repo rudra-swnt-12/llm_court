@@ -1,0 +1,37 @@
+{
+  "version": "independent/v1",
+  "decision_authority": "Production-equivalent mandatory evidence stays fixed. All comparison overlays are research-only.",
+  "approved_splits": ["development", "calibration"],
+  "confirmatory_status": "LOCKED_PENDING_INDEPENDENT_REVIEW_AND_OWNER_APPROVAL",
+  "published_holdout": "Existing v2 holdout is regression-only",
+  "primary_endpoints": {
+    "system": "Three-way adjudication agreement against independent reference outcomes in the future holdout",
+    "lex": "Exact applicable-policy set",
+    "counterfactual": "Framing flip rate minus identical-repeat flip rate, paired within case",
+    "neurosymbolic": "Exact signed policy conclusions with required rule witnesses; certificate and witness soundness reported separately",
+    "bayesian": "Brier loss of the next eligible model correctness forecast",
+    "argumentation": "Exact grounded labels, successful attacks and revision evidence links per graph"
+  },
+  "comparisons": {
+    "natural": ["bounded", "extended", "static-policy", "integrated", "single-simulated-advisor"],
+    "offline_paired": ["lexical", "no-precedent", "strict-only", "fixed-priority", "no-symbolic", "unfiltered-grounded", "flat-evidence"],
+    "matched_observations": ["ignore-sensitivity", "filter-sensitivity", "equal-vote", "bayesian-vote", "prior-forecast", "empirical-forecast", "dynamic-forecast"],
+    "matched_tokens": "Unavailable without separately approved matched real observations"
+  },
+  "analysis": {
+    "unit": "case family",
+    "cluster_resamples": 2000,
+    "seed": 97261,
+    "minimum_clusters_for_exploratory_interval": 8,
+    "pilot_significance_claims": false,
+    "log_loss_clipping_if_used": 0.000001,
+    "power": "Not established with four published template families per pilot split; estimate on external development data before locking a hidden sample"
+  },
+  "exclusions": {
+    "missing_reference": "Abort scoring",
+    "unsupported": "Retain as unsupported or inconclusive and count in coverage denominators",
+    "ineligible_advisory_forecast": "Report as omitted; do not convert abstention to an incorrect vote",
+    "protocol_violation": "Stop and quarantine artifacts",
+    "budget_exhaustion": "Stop and retain durable resource reconciliation"
+  }
+}
