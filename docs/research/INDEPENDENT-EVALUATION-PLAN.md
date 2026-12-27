@@ -1,6 +1,6 @@
 # Proposed independent research evaluation
 
-**Approval checkpoint** · This document is a proposal. Current authorization records the Stage 9 design freeze and prepares the audit and plan. Implementation and experiment execution await approval. The application, public/owner boundaries, and authority of deterministic verification remain fixed. See the [as-built audit](INDEPENDENT-EVALUATION-AUDIT.md).
+**Approval checkpoint** · Rudra approved implementation, synthetic development and calibration pilots under the offline budget. Confirmatory ground truth review and unlocking require separate approval. See the [implementation report](INDEPENDENT-EVALUATION-IMPLEMENTATION.md). The application, public/owner boundaries, and authority of deterministic verification remain fixed. See the [as-built audit](INDEPENDENT-EVALUATION-AUDIT.md).
 
 ## Questions and endpoints
 

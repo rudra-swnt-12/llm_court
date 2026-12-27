@@ -7,10 +7,10 @@ Implement the approved [research protocol](../research/INDEPENDENT-EVALUATION-PL
 ## Progress
 
 - [x] December 27, 2026. Verified the accepted plan commit and audited the existing callable research mechanisms.
-- [ ] Implement contracts, custody checks, offline prediction and separate scoring.
-- [ ] Implement synthetic development/calibration fixtures, paired diagnostics, and durable resource accounting.
-- [ ] Run local development and calibration, reproduce the results, and validate compatibility.
-- [ ] Publish the implementation, report and reviewer handoff without opening a hidden holdout.
+- [x] Implement contracts, custody checks, offline prediction and separate scoring.
+- [x] Implement synthetic development/calibration fixtures, paired diagnostics, and durable resource accounting.
+- [x] Run local development and calibration, reproduce the results, and validate compatibility.
+- [x] Publish the implementation, report and reviewer handoff without opening a hidden holdout.
 
 ## Discoveries and decisions
 
@@ -23,3 +23,7 @@ Keep scientific comparisons, artifact controls and production mechanisms separat
 ## Recovery, artifacts and dependencies
 
 A persistent exclusive ledger accounts for all runner commands and reserves a bounded slot across interruptions. Use fresh stage files and compare digests before reusing predictions. The CLI is the only new execution interface. Sealed benchmark custody and human reviewers remain external dependencies for confirmatory work.
+
+## Outcome
+
+The [implementation report](../research/INDEPENDENT-EVALUATION-IMPLEMENTATION.md) records the corrected development and calibration pilots, same-operator reproduction, evidence classifications and validation. An earlier pilot exposed an unsupported AST shape in the authored calibration fixtures. It was retained and charged, then the corrected study was pinned and rerun. Confirmatory evaluation remains locked pending the [reviewer handoff](../research/INDEPENDENT-REVIEWER-HANDOFF.md).

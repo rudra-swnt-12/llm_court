@@ -54,4 +54,4 @@
 ## Stage 9 visual freeze
 
 - Rudra approved the visual design and interactions after personal Chrome review of `74b3917`. Freeze its design system, frontend architecture and product scope. Keep Firefox validation and manual screen-reader verification as separate outstanding release checks.
-- Retain the published offline and live fixtures as regression and descriptive evidence. The proposed independent research evaluation has a separate approval gate before implementation or execution.
+- Retain the published offline and live fixtures as regression and descriptive evidence. The owner approved research implementation and offline pilots. Independent reviewed custody and separate owner approval gate confirmatory scoring.

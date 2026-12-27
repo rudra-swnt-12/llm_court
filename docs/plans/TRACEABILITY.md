@@ -222,10 +222,10 @@ Rudra personally approved the Stage 9 visual design and interactions in Chrome a
 | Privacy, backend and deployment boundary | Validated locally | Backend and connected browser suites, API and migration drift, and redacted release scans. The accepted trial, server authority and inference flags remain unchanged. |
 
 
-## Proposed independent research phase
+## Independent research evaluation phase
 
 | Requirement | Status | Acceptance evidence proposed |
 | --- | --- | --- |
-| Independent, reproducible ground truth | Pending plan approval | Frozen external review, split-by-family isolation, independent oracle and label custody, sealed predictions and an independently rerun artifact. |
-| Five-mechanism benchmarking and ablations | Pending plan approval | Five preregistered mechanism contrasts, deterministic and resource-matched baselines, invariant authority and scoped held-out uncertainty. |
-| Research budget and scientific reporting | Pending plan approval | USD 0 offline limits, explicit evidence tiers, per-case failures and paired effects, and separate approval for any later live study. |
+| Independent, reproducible ground truth | Pilot infrastructure validated. Independent labels pending. | Strict bundle schemas, exact and normalized-source partition checks, prediction label-denial, sealed predictions and same-operator reproduction. Independent label custody and an independent rerun remain open. |
+| Five-mechanism benchmarking and ablations | Published synthetic pilot validated | Five mechanism diagnostics, natural and matched-observation arms, and unchanged gates in the symbolic ablation. Four template families per split support descriptive results only. Matched real tokens and confirmatory estimates remain unavailable. |
+| Research budget and scientific reporting | Validated offline | Durable CPU/size/RSS accounting, zero provider requests or tokens, paired diagnostics, oracle discrepancy retained and same-operator checksums. Separate approval required for confirmatory release and any live study. |
