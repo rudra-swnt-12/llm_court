@@ -110,6 +110,9 @@ def eligible_precedents(db: Session, scope: TrialEnvelope) -> tuple[Precedent, .
         .where(InvestigationTrial.criterion["value"]["inclusive_upper"].as_integer()
                == scope.criterion.value.inclusive_upper)
         .where(TrialObservation.payload["gate_id"].as_string() == "boundary")
+        .where(TrialObservation.payload["run_status"].as_string() == RunStatus.COMPLETED.value)
+        .where(TrialObservation.payload["oracle"].as_string() == OracleTier.CONFIRMED_CRITERION.value)
+        .where(TrialObservation.payload["observation"].as_string().in_((GateStatus.PASS.value, GateStatus.FAIL.value)))
         .order_by(InvestigationTrial.case_id.desc(), TrialObservation.id).limit(MAX_PRECEDENT_CANDIDATES)
     )
     records = []

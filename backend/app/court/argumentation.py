@@ -29,6 +29,8 @@ def grounded_labels(
     arguments: tuple[Argument, ...], rebuttals: tuple[Rebuttal, ...],
 ) -> dict[str, ArgumentLabel]:
     """Grounded semantics over rebuttals between arguments for the same revision."""
+    if len(arguments) > 256 or len(rebuttals) > 1024:
+        raise ValueError("Argument graph exceeds its reasoning envelope.")
     ranks = {argument.id: argument.evidence_rank for argument in arguments}
     if len(ranks) != len(arguments):
         raise ValueError("Duplicate argument identifier")

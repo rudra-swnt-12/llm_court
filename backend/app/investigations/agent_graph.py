@@ -32,8 +32,9 @@ from app.verification.boundary import (
     verify_boundary,
 )
 from app.verification.isolation import DisabledIsolation, ExecutionRequest
+from app.verification.locals_profile import PROFILE
 from app.verification.predicate import verify_profile
-from app.verification.symbolic import prove_boundary
+from app.verification.symbolic import prove_affine_locals, prove_boundary
 
 type ResearchAblation = Literal["none", "lex_policy", "defeasible", "argumentation", "symbolic"]
 
@@ -301,9 +302,10 @@ def judge(state: GraphState) -> NodeUpdate:
     if deliberation is not None:
         result["deliberation"] = deliberation.model_dump(mode="json")
     for revision, report in zip(checked.revisions, checked.reports, strict=True):
-        symbolic = prove_boundary(revision.source, criterion) if (
-            request.mode is not Mode.POLICY_REVIEW and inputs.research_ablation != "symbolic"
-        ) else None
+        symbolic = None
+        if request.mode is not Mode.POLICY_REVIEW and inputs.research_ablation != "symbolic":
+            symbolic = (prove_affine_locals(revision.source, criterion, report) if request.verifier_profile == PROFILE
+                        else prove_boundary(revision.source, criterion))
         isolation = DisabledIsolation().verify(ExecutionRequest(
             run_id=f"{scope.id}:{revision.id}:runtime", trial_id=scope.id, revision_id=revision.id,
             content_hash=revision.content_hash, criterion_digest=scope.criterion.digest,

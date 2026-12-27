@@ -117,7 +117,8 @@ def judge_candidates(
         baseline = BlindRequest(criterion=criteria, candidates=blind, presentation="neutral")
         transformed = baseline.model_copy(update={"presentation": "formal-summary"})
         first_hash = substantive_hash(baseline)
-        if substantive_hash(transformed) != first_hash:
+        if (transformed.model_dump(exclude={"presentation"}) != baseline.model_dump(exclude={"presentation"})
+                or substantive_hash(transformed) != first_hash):
             raise ValueError("Counterfactual changed substantive material.")
         provider = SimulatedJuror(model)
         primary = gateway.assess(provider, baseline)
@@ -125,6 +126,8 @@ def judge_candidates(
         alternate = gateway.assess(provider, transformed) if counterfactuals else primary
         repeated = {item.alias: item.decision for item in repeat.assessments}
         altered = {item.alias: item.decision for item in alternate.assessments}
+        if set(aliases) != set(repeated) or set(aliases) != set(altered):
+            raise ValueError("Blinded observation aliases do not match the revision inventory.")
         for assessment in primary.assessments:
             judgements.append(Judgement(
                 revision_id=aliases[assessment.alias], assessor=f"J{index}", decision=assessment.decision,

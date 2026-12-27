@@ -54,8 +54,11 @@ def record_labels(db: Session, trial: TrialEnvelope, deliberation: dict, ledger:
     verified = {}
     for item in ledger["evidence"]:
         evidence = EvidenceRecord.model_validate(item)
+        revision = revisions.get(evidence.revision_id)
         if (
-            evidence.gate_id == "boundary" and evidence.oracle is OracleTier.CONFIRMED_CRITERION
+            revision is not None and evidence.trial_id == trial.id
+            and evidence.criterion_digest == trial.criterion.digest and evidence.content_hash == revision.content_hash
+            and evidence.gate_id == "boundary" and evidence.oracle is OracleTier.CONFIRMED_CRITERION
             and evidence.run_status is RunStatus.COMPLETED and evidence.observation is not GateStatus.UNKNOWN
         ):
             verified[evidence.revision_id] = evidence
@@ -65,8 +68,8 @@ def record_labels(db: Session, trial: TrialEnvelope, deliberation: dict, ledger:
         if item.decision is Decision.ABSTAIN or item.revision_id not in verified:
             continue
         evidence = verified[item.revision_id]
-        identity = identities[item.assessor]
-        if not identity.synthetic:
+        identity = identities.get(item.assessor)
+        if identity is None or not identity.synthetic:
             continue
         record = CalibrationObservation(
             owner_id=owner_id, model_key=model_key(identity), cluster_key=cluster_key(trial, revisions[item.revision_id]),

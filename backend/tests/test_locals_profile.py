@@ -56,3 +56,22 @@ def test_profile_runs_through_existing_adjudication_and_retains_revision():
     assert result["revision_id"] == "REV-001"
     assert result["outcome"] == Outcome.ACQUITTED
     assert any(item["tool"] == "python-ast-locals/v1" for item in result["evidence"])
+
+
+@pytest.mark.parametrize(("limit", "status", "witness"), [(5, "PROVED", None), (4, "REFUTED", 3)])
+def test_affine_locals_certificate_matches_separately_interpreted_rows(limit, status, witness):
+    from app.verification.symbolic import prove_affine_locals
+
+    source = f"def eligible(x):\n    shifted = x + 2\n    return shifted <= {limit}\n"
+    checked = verify_locals(source, "REV-001", CRITERION)
+    certificate = prove_affine_locals(source, CRITERION, checked)
+    assert certificate.status == status
+    assert certificate.counterexample == witness
+    evidence = checked.evidence[-1]
+    rows = evidence.observations
+    tampered = evidence.model_copy(update={
+        "observations": (rows[0].model_copy(update={"observed": not rows[0].observed}), *rows[1:]),
+    })
+    assert prove_affine_locals(source, CRITERION, checked.model_copy(update={
+        "evidence": (*checked.evidence[:-1], tampered),
+    })).status == "UNSUPPORTED"

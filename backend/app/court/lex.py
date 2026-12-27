@@ -91,29 +91,24 @@ def retrieve(
         record for record in precedents[:MAX_PRECEDENT_CANDIDATES]
         if record.first_input == first and record.last_input == last and record.inclusive_upper == limit
     ]
-    text = words(function)
-    channels = {
-        "lexical": sorted(eligible, key=lambda p: (-len(text & words(p.function)), p.case_id, p.revision_id)),
-        "graph": sorted(eligible, key=lambda p: (p.case_id, p.revision_id)),
-        "vector": sorted(eligible, key=lambda p: (-cosine(query_vector, p.vector), p.case_id, p.revision_id)),
-    }
-    scores: dict[tuple[str, str], float] = {}
-    origins: dict[tuple[str, str], list[str]] = {}
-    for channel, ranked in channels.items():
-        for index, record in enumerate(ranked, start=1):
-            if channel == "lexical" and not text & words(record.function):
-                continue
-            if channel == "vector" and cosine(query_vector, record.vector) <= 0:
-                continue
-            key = (record.case_id, record.revision_id)
-            scores[key] = scores.get(key, 0) + 1 / (60 + index)
-            origins.setdefault(key, []).append(channel)
-    selected = sorted(eligible, key=lambda p: (-scores[(p.case_id, p.revision_id)], p.case_id, p.revision_id))[:3]
-    return tuple(RetrievalHit(
-        case_id=record.case_id, revision_id=record.revision_id, evidence_id=record.evidence_id,
-        observation=record.evidence_label, channels=tuple(origins[(record.case_id, record.revision_id)]),
-        rank_score=round(scores[(record.case_id, record.revision_id)], 8),
-    ) for record in selected)
+    generic = {"is", "has", "check", "get", "value", "test", "function", "can", "should"}
+    query = words(function) - generic
+    matches: list[RetrievalHit] = []
+    for record in eligible:
+        names = words(record.function) - generic
+        overlap = query & names
+        exact = function.casefold() == record.function.casefold()
+        if not exact and not overlap:
+            continue
+        lexical = len(overlap) / len(query | names) if query or names else 0.0
+        similarity = cosine(query_vector, record.vector)
+        matches.append(RetrievalHit(
+            case_id=record.case_id, revision_id=record.revision_id, evidence_id=record.evidence_id,
+            observation=record.evidence_label,
+            channels=("lexical", "vector") if similarity > 0 else ("lexical",),
+            rank_score=round(2 * exact + lexical + 0.01 * max(0.0, similarity), 8),
+        ))
+    return tuple(sorted(matches, key=lambda hit: (-hit.rank_score, hit.case_id, hit.revision_id, hit.evidence_id))[:3])
 
 
 def context_for(

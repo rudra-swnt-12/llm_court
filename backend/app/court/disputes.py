@@ -28,7 +28,7 @@ def case_arguments(revision_id: str, gates: tuple[Gate, ...], assessments: tuple
     arguments: list[Argument] = []
     links: list[Link] = []
     for gate in gates:
-        if gate.status is GateStatus.UNKNOWN:
+        if gate.status is GateStatus.UNKNOWN or not gate.evidence_ids:
             continue
         key = f"{revision_id}:claim:{gate.id}"
         arguments.append(Argument(
@@ -43,7 +43,7 @@ def case_arguments(revision_id: str, gates: tuple[Gate, ...], assessments: tuple
             continue
         key = f"{revision_id}:advice:{item.assessor}"
         arguments.append(Argument(id=key, claim=f"{item.assessor} {item.decision}", evidence_ids=(), evidence_rank=5))
-        if boundary and boundary.status is not GateStatus.UNKNOWN:
+        if boundary and boundary.evidence_ids and boundary.status is not GateStatus.UNKNOWN:
             verified = f"{revision_id}:claim:boundary"
             agrees = (item.decision is Decision.SUPPORT) == (boundary.status is GateStatus.PASS)
             if agrees:
@@ -58,7 +58,7 @@ def case_arguments(revision_id: str, gates: tuple[Gate, ...], assessments: tuple
                 "id": f"{key}:objection", "argument_id": key,
                 "kind": "presentation_sensitivity" if item.sensitivity or item.noise_flip else "advisory_objection",
                 "resolution": (
-                    "independently_verified" if boundary and boundary.status is not GateStatus.UNKNOWN
+                    "independently_verified" if boundary and boundary.evidence_ids and boundary.status is not GateStatus.UNKNOWN
                     else "unresolved"
                 ),
             })
