@@ -229,3 +229,12 @@ Rudra personally approved the Stage 9 visual design and interactions in Chrome a
 | Independent, reproducible ground truth | Pilot infrastructure validated. Independent labels pending. | Strict bundle schemas, exact and normalized-source partition checks, prediction label-denial, sealed predictions and same-operator reproduction. Independent label custody and an independent rerun remain open. |
 | Five-mechanism benchmarking and ablations | Published synthetic pilot validated | Five mechanism diagnostics, natural and matched-observation arms, and unchanged gates in the symbolic ablation. Four template families per split support descriptive results only. Matched real tokens and confirmatory estimates remain unavailable. |
 | Research budget and scientific reporting | Validated offline | Durable CPU/size/RSS accounting, zero provider requests or tokens, paired diagnostics, oracle discrepancy retained and same-operator checksums. Separate approval required for confirmatory release and any live study. |
+
+## Independent reviewer intake
+
+| Requirement | Status | Evidence and open gate |
+| --- | --- | --- |
+| Reviewer instructions and illustrative practice | Ready for intake | All five mechanisms, three public worksheet exercises, separate worked answers and blank forms. Reviewer and custodian assignments remain open. |
+| Split, sealing and operator separation | Documented and checked on public artifacts | Source/family split checks, hash bindings, tamper rejection and prospective access-control checklist. External access verification and actual gold custody remain open. |
+| Research adequacy and budget | Documented | Endpoint-specific diversity and power sensitivity, and reconciled pilot and diagnostic ledgers. Feasible independent case counts and preregistration require external review. |
+| Reproduction and execution gate | Locked | Read-only pilot archive verification completed. A second operator, independent reviewed ground truth and separate owner authorization remain required. |

@@ -1,0 +1,32 @@
+{
+  "version": "independent/v1",
+  "split": null,
+  "input_digest": null,
+  "provenance": null,
+  "author": null,
+  "reviewer": null,
+  "cases": [
+    {
+      "case_id": null,
+      "candidates": [
+        {
+          "revision": null,
+          "source_sha256": null,
+          "outcome": null,
+          "truth": [{"input": null, "observed": null}],
+          "witness": null,
+          "symbolic": null,
+          "explanation": null
+        }
+      ],
+      "policy_ids": [],
+      "eligible_evidence": [],
+      "relevant_evidence": [],
+      "policy_conclusions": [],
+      "policy_witnesses": [],
+      "argument_labels": {},
+      "successful_attacks": [],
+      "evidence_links": {}
+    }
+  ]
+}

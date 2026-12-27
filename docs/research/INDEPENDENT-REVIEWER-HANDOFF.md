@@ -40,3 +40,7 @@ The package types `InputBundle`, `LabelBundle` and `CustodyReceipt` in [contract
 Use the `CustodyReceipt` fields `protocol_sha256`, `input_sha256`, `label_sha256`, `prediction_sha256`, `split_manifest_sha256`, `author`, `reviewer`, `custodian`, `reviewer_approval_reference` and `owner_approval_reference`. Hashes identify bytes or canonical bundles according to the matching artifact manifest. They establish artifact binding. The off-run review and approval record establishes authorization.
 
 Approval of the reviewer package does not authorize provider calls, a production weight update, deployment or a merge.
+
+## Reviewer and custodian intake package
+
+The [reviewer kit](reviewer-kit/README.md) contains a task-by-task field guide, public practice and answers, blank review and custody forms, the proposed family inventory and power assessment, documented CPU and artifact reconciliation, a read-only public-pilot verifier and a clean-checkout reproduction guide. The owner sign-off sheet records the distinct ground-truth and execution decisions. No independent cohort or labels have been created for this handoff.

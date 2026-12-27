@@ -4,7 +4,7 @@
 
 Stage 9 is visually approved by Rudra after personal Chrome review at `74b3917`. The design system, frontend architecture and product scope are frozen. Firefox validation and manual screen-reader testing remain outstanding release checks. See [visual acceptance](VISUAL-ACCEPTANCE.md).
 
-The independent research implementation and synthetic pilots are complete under the approved offline budget. The [implementation report](../research/INDEPENDENT-EVALUATION-IMPLEMENTATION.md) documents the results. Independent ground-truth review and separate owner approval remain required before enabling any confirmatory holdout scoring.
+The independent research implementation and synthetic pilots are complete under the approved offline budget. The [implementation report](../research/INDEPENDENT-EVALUATION-IMPLEMENTATION.md) documents the results. Independent ground-truth review and separate owner approval remain required before enabling any confirmatory holdout scoring. The [reviewer and custody kit](../research/reviewer-kit/README.md) is ready for external intake.
 
 ## First bounded owner live trial
 
