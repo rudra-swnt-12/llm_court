@@ -65,11 +65,17 @@ def root():
     return {"status": "Court is in session"}
 
 
+EXPECTED_SCHEMA_HEAD = "f053d87ce1a1"
+
+
 @app.get("/readyz")
 def readiness():
     try:
         with SessionLocal() as db:
             db.execute(text("SELECT id FROM investigations LIMIT 0"))
+            schema_heads = tuple(db.scalars(text("SELECT version_num FROM alembic_version ORDER BY version_num")))
+            if schema_heads != (EXPECTED_SCHEMA_HEAD,):
+                raise HTTPException(503, "Investigation schema unavailable.")
     except SQLAlchemyError:
         raise HTTPException(503, "Investigation storage unavailable.") from None
     return {"status": "ready"}

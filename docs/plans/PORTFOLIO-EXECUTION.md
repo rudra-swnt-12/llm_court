@@ -6,7 +6,7 @@ Implement the approved E0–E5 roadmap on the development branch. The frontend, 
 - [x] E1. Budget parser work and add a typed versioned finite-domain profile.
 - [x] E2. Refine precedent relevance and check mechanism provenance.
 - [x] E3. Exercise fenced worker failure and authorization regressions.
-- [ ] E4. Separate operational services and verify build, migration and restore.
+- [x] E4. Separate operational services and verify build, migration and restore.
 - [ ] E5. Verify browser and assistive-technology availability and document portfolio workflows.
 
 Use disposable services with provider flags off. Record commands, artifacts, exceptions and unverified gates in the release report. Validate by phase, and revert the relevant development commits to recover. Keep production deployment separate.

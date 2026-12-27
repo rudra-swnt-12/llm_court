@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        image: pgvector/pgvector:0.8.1-pg16@sha256:33198da2828a14c30348d2ccb4750833d5ed9a44c88d840a0e523d7417120337
         env:
           POSTGRES_USER: judge
           POSTGRES_PASSWORD: gavel
@@ -35,6 +35,11 @@ jobs:
           node-version: "24"
       - run: npm ci --prefix frontend
       - run: ./scripts/api-types.sh --check
+      - name: PostgreSQL process-recovery drill
+        run: cd backend && COURT_DISPOSABLE_POSTGRES_DSN="$DATABASE_URL" PYTHONPATH=. uv run --offline --frozen python tests/portfolio_recovery.py
+      - run: cd frontend && npx playwright install --with-deps chromium
+      - name: Connected Chromium for owner, account and community
+        run: ./scripts/connected-browser.sh
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -51,3 +56,18 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm test
+  firefox-replay:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps firefox
+      - run: PLAYWRIGHT_BROWSER=firefox npm test -- replay.spec.ts stage9.spec.ts visual.spec.ts
