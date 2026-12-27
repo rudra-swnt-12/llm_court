@@ -324,7 +324,7 @@ def test_calibration_history_and_cluster_deduplication_are_tenant_scoped(tenants
         assert [profile.successes for profile in previous_profiles(db, SECOND)] == [1, 1]
 
 
-def live_fixture(alice, monkeypatch):
+def live_fixture(alice, monkeypatch, *, repair=False):
     from cryptography.fernet import Fernet
 
     from app.accounts.providers import models
@@ -335,7 +335,13 @@ def live_fixture(alice, monkeypatch):
         "api_key": secret, "model": models()[0], "request_budget": 10, "token_budget": 19_840,
     })
     assert stored.status_code == 200, stored.text
-    case_id = create(alice)
+    if repair:
+        staged = alice.post(API + "/cases", headers={"Origin": BASE, "Idempotency-Key": "live-repair"},
+                            json={**CASE, "mode": "REPAIR", "trial_profile": "high_court"})
+        assert staged.status_code == 202, staged.text
+        case_id = staged.json()["id"]
+    else:
+        case_id = create(alice)
     path = f"{API}/cases/{case_id}/live"
     preview = alice.get(path + "/preview")
     assert preview.status_code == 200, preview.text
@@ -356,7 +362,7 @@ def test_live_graph_exact_consent_usage_and_authority(tenants, monkeypatch):
 
     alice, bob, engine, _ = tenants
     assert sign_in(alice, "alice").status_code == sign_in(bob, "bob").status_code == 204
-    case_id, credential, preview = live_fixture(alice, monkeypatch)
+    case_id, credential, preview = live_fixture(alice, monkeypatch, repair=True)
     path = f"{API}/cases/{case_id}/live"
     consent = {"digest": preview["digest"], "confirm_disclosure": True, "confirm_free_only": True}
     assert preview["max_requests"] == 10
@@ -383,6 +389,7 @@ def test_live_graph_exact_consent_usage_and_authority(tenants, monkeypatch):
         assert data == wire_preview[len(seen)]
         seen.append(data)
         aliases = json.loads(data["messages"][1]["content"])["candidates"]
+        assert len(aliases) == (1 if len(seen) <= 3 else 2)
         content = json.dumps({"assessments": [
             {"alias": item["alias"], "decision": "SUPPORT", "reason": "Mock advisory opinion."} for item in aliases
         ]})
@@ -409,13 +416,17 @@ def test_live_graph_exact_consent_usage_and_authority(tenants, monkeypatch):
                               sleeper=lambda seconds: now.__setitem__(0, now[0] + int(seconds)))
         result = run_graph(GraphInputs(request=data, trial=claim.trial), checkpoint_for(factory, claim, lambda: now[0]),
                            advisory=runtime.run_stage)
-        assert result["candidates"][0]["outcome"] == "GUILTY_REVISION_REQUIRED"
+        assert [candidate["outcome"] for candidate in result["candidates"]] == [
+            "GUILTY_REVISION_REQUIRED", "ACQUITTED",
+        ]
+        assert result["ledger"]["revisions"][1]["parent_id"] == result["ledger"]["revisions"][0]["id"]
+        assert "deliberation" not in result
         assert complete(db, claim, now[0] + 1, result)
     assert len(seen) == 10
     assert now[0] >= 160
     receipt = alice.get(path).json()
     assert receipt["request_attempts"] == 10 and receipt["reported_tokens"] == 1400 and receipt["held_tokens"] == 0
-    assert receipt["paired_jury"] == {"pairs": 2, "presentation_flips": 0, "unchanged_flips": 0}
+    assert receipt["paired_jury"] == {"pairs": 4, "presentation_flips": 0, "unchanged_flips": 0}
     assert "never persisted" not in str(receipt)
     assert bob.get(path).status_code == 404
     assert bob.get(API + "/account/providers/groq").json()["inference_calls"] == 0
@@ -456,3 +467,47 @@ def test_live_recovery_does_not_resend_uncertain_slot(tenants, monkeypatch):
         db.expire_all()
         assert db.get(LiveTrialSlot, (case_id, "examiner")).state == "UNCERTAIN"
         assert db.get(LiveTrialSlot, (case_id, "defense")) is None
+
+
+def test_disabled_live_worker_does_not_use_synthetic_jury(tenants, monkeypatch):
+    from sqlalchemy.orm import sessionmaker
+
+    from app.investigations import worker
+
+    alice, _, engine, _ = tenants
+    assert sign_in(alice, "alice").status_code == 204
+    case_id, _, preview = live_fixture(alice, monkeypatch, repair=True)
+    monkeypatch.setattr(settings, "ENABLE_ACCOUNT_LIVE_INFERENCE", True)
+    path = f"{API}/cases/{case_id}"
+    consent = {"digest": preview["digest"], "confirm_disclosure": True, "confirm_free_only": True}
+    assert alice.post(path + "/live/authorize", headers={"Origin": BASE}, json=consent).status_code == 202
+
+    monkeypatch.setattr(settings, "ENABLE_ACCOUNT_LIVE_INFERENCE", False)
+    monkeypatch.setattr(worker, "SessionLocal", sessionmaker(engine))
+    monkeypatch.setattr(worker, "http_client", lambda: pytest.fail("live transport must not open"))
+    assert worker.run_once()
+    response = alice.get(path).json()
+    assert response["state"] == "completed"
+    assert "deliberation" not in response["result"]
+    receipt = alice.get(path + "/live").json()
+    assert receipt["request_attempts"] == 0 and receipt["paired_jury"] is None
+    assert {slot["state"] for slot in receipt["receipt"]} == {"NOT_RUN"}
+
+
+def test_replaced_key_invalidates_unsubmitted_live_preview(tenants, monkeypatch):
+    from app.accounts.providers import models
+
+    alice, _, _, _ = tenants
+    assert sign_in(alice, "alice").status_code == 204
+    case_id, _, preview = live_fixture(alice, monkeypatch)
+    assert alice.put(API + "/account/providers/groq", headers={"Origin": BASE}, json={
+        "api_key": "gsk_" + "rotation-fixture-placeholder", "model": models()[0],
+        "request_budget": 10, "token_budget": 19_840,
+    }).status_code == 200
+    monkeypatch.setattr(settings, "ENABLE_ACCOUNT_LIVE_INFERENCE", True)
+    path = f"{API}/cases/{case_id}/live"
+    assert alice.get(path + "/preview").json()["digest"] != preview["digest"]
+    assert alice.post(path + "/authorize", headers={"Origin": BASE}, json={
+        "digest": preview["digest"], "confirm_disclosure": True, "confirm_free_only": True,
+    }).status_code == 409
+    assert alice.get(f"{API}/cases/{case_id}").json()["state"] == "awaiting_confirmation"

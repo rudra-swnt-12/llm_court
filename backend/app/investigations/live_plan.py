@@ -19,6 +19,7 @@ from app.services.remote_gateway import (
     estimate_input,
     payload_for,
 )
+from app.verification.boundary import propose_boundary_repair
 from app.verification.predicate import verify_profile
 
 KNOWN_CREDENTIAL = re.compile(r"(?i)(?:gsk_|sk_live_|gh[pousr]_|github_pat_|sb_secret_)[a-z0-9_]{12,}|-----BEGIN [^-]+PRIVATE KEY-----")
@@ -75,34 +76,48 @@ def live_plan(case_id: str, request: InvestigationRequest, registry: Registry, s
     sources = candidate_sources(request)
     if any(KNOWN_CREDENTIAL.search(source) for source in sources):
         raise PlanError("Remove recognizable credentials from the source before preparing external disclosure.")
-    neutral = BlindRequest(
-        criterion=request.criterion.model_dump(mode="json"),
-        candidates=tuple(BlindCandidate(alias=f"C{index}", source=source) for index, source in enumerate(sources, 1)),
-        presentation="neutral",
-    )
-    paired = neutral.model_copy(update={"presentation": "formal-summary"})
-    counterbalanced = tuple(BlindCandidate(alias=f"C{index}", source=item.source)
-                            for index, item in enumerate(reversed(neutral.candidates), 1))
-    alternate = neutral.model_copy(update={"candidates": counterbalanced})
+    def blind(items: tuple[str, ...]) -> BlindRequest:
+        return BlindRequest(
+            criterion={**request.criterion.model_dump(mode="json"), "decision_rule":
+                       "For each n in the test range, expected Boolean is n <= inclusive_upper."},
+            candidates=tuple(BlindCandidate(alias=f"C{index}", source=source)
+                             for index, source in enumerate(items, 1)),
+            presentation="neutral",
+        )
+
+    def verified(items: tuple[tuple[str, str], ...]) -> dict[str, str]:
+        context = {}
+        for alias, source in items:
+            report = verify_profile(source, alias, request.criterion, request.verifier_profile)
+            gates = ", ".join(f"{gate.id}={gate.status}" for gate in report.gates)
+            mismatch = next((observation.input for item in report.evidence for observation in item.observations
+                             if observation.expected != observation.observed), None)
+            context[alias] = gates if mismatch is None else f"{gates}; first mismatch={mismatch}"
+        return context
+
+    neutral = blind(sources)
+    amended = sources
+    if request.mode is Mode.REPAIR:
+        original = verify_profile(sources[0], "REV-001", request.criterion, request.verifier_profile)
+        if (repaired := propose_boundary_repair(sources[0], request.criterion, original)) is not None:
+            amended = (*sources, repaired)
+    deliberation = blind(amended)
+    paired = deliberation.model_copy(update={"presentation": "formal-summary"})
+    alternate = blind(tuple(reversed(amended)))
     alternate_framing = alternate.model_copy(update={"presentation": "formal-summary"})
-    context = {}
-    for index, candidate in enumerate(neutral.candidates, 1):
-        report = verify_profile(candidate.source, f"REV-{index:03d}", request.criterion, request.verifier_profile)
-        gates = ", ".join(f"{gate.id}={gate.status}" for gate in report.gates)
-        mismatch = next((observation.input for item in report.evidence for observation in item.observations
-                         if observation.expected != observation.observed), None)
-        context[candidate.alias] = gates if mismatch is None else f"{gates}; first mismatch={mismatch}"
+    prosecution_context = verified(tuple((item.alias, item.source) for item in neutral.candidates))
+    judge_context = verified(tuple((item.alias, item.source) for item in deliberation.candidates))
     calls = (
         AdvisoryCall("examiner", "examiner", preferred, neutral),
         AdvisoryCall("defense", "defense", preferred, neutral),
-        AdvisoryCall("prosecutor", "prosecutor", secondary, neutral, context),
-        AdvisoryCall("jury-a-baseline", "jury", preferred, neutral),
-        AdvisoryCall("jury-a-repeat", "jury", preferred, neutral),
+        AdvisoryCall("prosecutor", "prosecutor", secondary, neutral, prosecution_context),
+        AdvisoryCall("jury-a-baseline", "jury", preferred, deliberation),
+        AdvisoryCall("jury-a-repeat", "jury", preferred, deliberation),
         AdvisoryCall("jury-a-framing", "jury", preferred, paired),
         AdvisoryCall("jury-b-baseline", "jury", secondary, alternate),
         AdvisoryCall("jury-b-repeat", "jury", secondary, alternate),
         AdvisoryCall("jury-b-framing", "jury", secondary, alternate_framing),
-        AdvisoryCall("judge", "judge", secondary, neutral, context),
+        AdvisoryCall("judge", "judge", secondary, deliberation, judge_context),
     )
     payloads = tuple(payload_for(item.model, item.request, 384, item.role, item.verified_context) for item in calls)
     if any(estimate_input(payload) > 1_600 for payload in payloads):

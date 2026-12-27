@@ -150,12 +150,16 @@ def runtime_for(factory: Callable[[], Session], claim: Claim, client: httpx.Clie
         case = owned_case(db, claim, int(time()))
         if grant.owner_id != case.owner_id:
             return None
+        credential = db.get(ProviderSetting, grant.owner_id)
+        if credential is None or credential.encrypted_key is None or credential.key_version != grant.key_version:
+            return None
         from app.investigations.contracts import request_from_snapshot
 
         try:
             plan = live_plan(case.id, request_from_snapshot(claim.request), registry, grant.selected_model)
         except PlanError:
             return None
-        if consent_digest(plan, grant.owner_id, grant.key_version) != grant.consent_digest:
+        expected = [{"slot": call.slot, "role": call.role, "model": call.model.name} for call in plan.calls]
+        if consent_digest(plan, grant.owner_id, grant.key_version) != grant.consent_digest or grant.schedule != expected:
             return None
         return LiveRuntime(factory, claim, grant, plan, registry, client)

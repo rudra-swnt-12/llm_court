@@ -11,6 +11,7 @@ from app.investigations.agent_graph import GraphInputs, run_graph
 from app.investigations.calibration import previous_profiles
 from app.investigations.checkpoints import LeaseLost, checkpoint_for
 from app.investigations.contracts import request_from_snapshot
+from app.investigations.live_models import LiveTrialGrant
 from app.investigations.live_runtime import http_client, runtime_for
 from app.investigations.models import Investigation
 from app.investigations.service import (
@@ -42,11 +43,12 @@ def run_once() -> bool:
                 if case is None:
                     return True
                 profiles = previous_profiles(db, case.owner_id)
+                live_trial = db.get(LiveTrialGrant, claim.case_id) is not None
             with (http_client() if settings.ENABLE_ACCOUNT_LIVE_INFERENCE else nullcontext()) as client:
                 live = runtime_for(SessionLocal, claim, client) if client is not None else None
                 result = run_graph(
                     GraphInputs(request=validated, trial=claim.trial, precedents=precedents, profiles=profiles,
-                                legacy_advice=advice),
+                                legacy_advice=advice, live_trial=live_trial),
                     checkpoint_for(SessionLocal, claim, lambda: int(time())),
                     advisory=live.run_stage if live is not None else None,
                 )

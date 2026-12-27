@@ -47,6 +47,7 @@ class GraphInputs(BaseModel):
     profiles: tuple[ReliabilitySnapshot, ...] = ()
     legacy_advice: LegacyAdvice | None = None
     counterfactuals: bool = True
+    live_trial: bool = False
     assessment_purpose: str = "development"
     research_ablation: ResearchAblation = "none"
 
@@ -256,7 +257,9 @@ def route_jury(state: GraphState) -> NodeUpdate:
     )
     calls = 6 if state["inputs"].counterfactuals else 2
     cap = request.advisory_call_cap if request.advisory_call_cap is not None else 6
-    if request.mode is Mode.POLICY_REVIEW:
+    if state["inputs"].live_trial:
+        reason = "Live-authorized trial. See the separate live receipt for Jury activity."
+    elif request.mode is Mode.POLICY_REVIEW:
         reason = "The offline jury only reviews functional criteria."
     elif not demanded:
         reason = "The selected profile and observed risk, complexity, uncertainty and disagreement did not require jury review."
@@ -384,6 +387,8 @@ def run_graph(inputs: GraphInputs, checkpoint: Checkpoint | None = None, advisor
         checkpoint is not None or not inputs.assessment_purpose.startswith("experiment-")
     ):
         raise ValueError("Research ablations are confined to offline experiments.")
+    if advisory is not None:
+        inputs = inputs.model_copy(update={"live_trial": True})
     request = inputs.request
     scope = inputs.trial or TrialEnvelope(
         id="offline", case_id="offline", mode=request.mode,
