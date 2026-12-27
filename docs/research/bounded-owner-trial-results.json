@@ -1,0 +1,2107 @@
+{
+  "kind": "actual_owner_trial",
+  "state": "completed",
+  "approval_digest": "2695523aca3b4cbc63607f977b9178879050dfee9daff4171f4e76b46cadf515",
+  "limits": {
+    "maximum_attempts": 10,
+    "maximum_reserved_tokens": 19840,
+    "maximum_retries": 0,
+    "maximum_expenditure_usd": 0
+  },
+  "actual": {
+    "requests": 10,
+    "tokens": 3600,
+    "held": 0,
+    "cumulative_reservations": 18507,
+    "http_errors": [],
+    "provider_retries": 0,
+    "expenditure_usd": 0
+  },
+  "paired_jury": {
+    "pairs": 4,
+    "presentation_flips": 2,
+    "unchanged_flips": 0
+  },
+  "calibration": {
+    "eligible_owner_observations": 0,
+    "weighted": false
+  },
+  "criterion": {
+    "revision": 1,
+    "digest": "77cd77c6c24500368748511f2126ede099070617c321948a9c5454fd574a83f2",
+    "value": {
+      "function": "eligible",
+      "first_input": 14,
+      "last_input": 21,
+      "inclusive_upper": 18
+    },
+    "policy_version": null,
+    "verifier_profile": "comparison"
+  },
+  "revisions": [
+    {
+      "id": "REV-001",
+      "source": "def eligible(n):\n    return n < 18\n",
+      "content_hash": "b1e05dd11b327614b832be451855b84b82deb012be81d129e2bb8efe1afa9845",
+      "source_path": null,
+      "parent_id": null
+    },
+    {
+      "id": "REV-002",
+      "source": "def eligible(n):\n    return n <= 18\n",
+      "content_hash": "435d4fc1fbd8a6c552ac002359feebc7469e879534115502cfa1712da620c215",
+      "source_path": null,
+      "parent_id": "REV-001"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "REV-001:boundary",
+      "revision_id": "REV-001",
+      "content_hash": "b1e05dd11b327614b832be451855b84b82deb012be81d129e2bb8efe1afa9845",
+      "criterion_digest": "77cd77c6c24500368748511f2126ede099070617c321948a9c5454fd574a83f2",
+      "gate_id": "boundary",
+      "source_line": 2,
+      "tool": "python-ast-boundary/v1",
+      "summary": "1 mismatch across 8 declared inputs.",
+      "oracle": "O2",
+      "run_status": "COMPLETED",
+      "observation": "FAIL"
+    },
+    {
+      "id": "REV-001:syntax",
+      "revision_id": "REV-001",
+      "content_hash": "b1e05dd11b327614b832be451855b84b82deb012be81d129e2bb8efe1afa9845",
+      "criterion_digest": "77cd77c6c24500368748511f2126ede099070617c321948a9c5454fd574a83f2",
+      "gate_id": "syntax",
+      "source_line": null,
+      "tool": "python-ast-boundary/v1",
+      "summary": "Python accepted the source without executing it.",
+      "oracle": "O3",
+      "run_status": "COMPLETED",
+      "observation": "PASS"
+    },
+    {
+      "id": "REV-002:boundary",
+      "revision_id": "REV-002",
+      "content_hash": "435d4fc1fbd8a6c552ac002359feebc7469e879534115502cfa1712da620c215",
+      "criterion_digest": "77cd77c6c24500368748511f2126ede099070617c321948a9c5454fd574a83f2",
+      "gate_id": "boundary",
+      "source_line": 2,
+      "tool": "python-ast-boundary/v1",
+      "summary": "0 mismatches across 8 declared inputs.",
+      "oracle": "O2",
+      "run_status": "COMPLETED",
+      "observation": "PASS"
+    },
+    {
+      "id": "REV-002:syntax",
+      "revision_id": "REV-002",
+      "content_hash": "435d4fc1fbd8a6c552ac002359feebc7469e879534115502cfa1712da620c215",
+      "criterion_digest": "77cd77c6c24500368748511f2126ede099070617c321948a9c5454fd574a83f2",
+      "gate_id": "syntax",
+      "source_line": null,
+      "tool": "python-ast-boundary/v1",
+      "summary": "Python accepted the source without executing it.",
+      "oracle": "O3",
+      "run_status": "COMPLETED",
+      "observation": "PASS"
+    }
+  ],
+  "candidates": [
+    {
+      "revision_id": "REV-001",
+      "outcome": "GUILTY_REVISION_REQUIRED",
+      "gates": [
+        {
+          "id": "syntax",
+          "label": "Python syntax",
+          "status": "PASS",
+          "mandatory": true,
+          "evidence_ids": [
+            "REV-001:syntax"
+          ]
+        },
+        {
+          "id": "boundary",
+          "label": "Declared integer boundary",
+          "status": "FAIL",
+          "mandatory": true,
+          "evidence_ids": [
+            "REV-001:boundary"
+          ]
+        }
+      ],
+      "provenance": {
+        "arguments": [
+          {
+            "id": "REV-001:syntax:claim",
+            "claim": "Python syntax: PASS",
+            "label": "IN",
+            "evidence_ids": [
+              "REV-001:syntax"
+            ],
+            "evidence_rank": 3
+          },
+          {
+            "id": "REV-001:boundary:claim",
+            "claim": "Declared integer boundary: FAIL",
+            "label": "IN",
+            "evidence_ids": [
+              "REV-001:boundary"
+            ],
+            "evidence_rank": 3
+          }
+        ],
+        "rebuttals": [],
+        "derivations": [
+          {
+            "rule": "GATE-RECORD-001/v1",
+            "gate_id": "syntax",
+            "claim_id": "REV-001:syntax:claim",
+            "rule_kind": "strict",
+            "conclusion": "GATE_RESULT_RECORDED",
+            "superclass": "VerificationFinding",
+            "revision_id": "REV-001",
+            "evidence_ids": [
+              "REV-001:syntax"
+            ],
+            "classification": "VerifiedGateResult"
+          },
+          {
+            "rule": "GATE-FAIL-001/v1",
+            "gate_id": "boundary",
+            "claim_id": "REV-001:boundary:claim",
+            "rule_kind": "strict",
+            "conclusion": "REVISION_REQUIRED",
+            "superclass": "VerificationFinding",
+            "revision_id": "REV-001",
+            "evidence_ids": [
+              "REV-001:boundary"
+            ],
+            "classification": "BlockingGateFailure"
+          }
+        ]
+      },
+      "argumentation": {
+        "links": [
+          {
+            "kind": "supports",
+            "source": "REV-001:syntax",
+            "target": "REV-001:claim:syntax"
+          },
+          {
+            "kind": "supports",
+            "source": "REV-001:boundary",
+            "target": "REV-001:claim:boundary"
+          }
+        ],
+        "arguments": [
+          {
+            "id": "REV-001:claim:syntax",
+            "claim": "Python syntax PASS",
+            "label": "IN",
+            "authority": "argument_only",
+            "evidence_ids": [
+              "REV-001:syntax"
+            ],
+            "evidence_rank": 3
+          },
+          {
+            "id": "REV-001:claim:boundary",
+            "claim": "Declared integer boundary FAIL",
+            "label": "IN",
+            "authority": "argument_only",
+            "evidence_ids": [
+              "REV-001:boundary"
+            ],
+            "evidence_rank": 3
+          }
+        ],
+        "objections": []
+      },
+      "symbolic": {
+        "status": "REFUTED",
+        "property": "integer boundary equivalence over the confirmed closed interval",
+        "checked_range": [
+          14,
+          21
+        ],
+        "counterexample": 18,
+        "expected_last_true": 18,
+        "observed_last_true": 17
+      },
+      "policy_reasoning": {
+        "steps": [
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "additional_review"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "advisory_dissent"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "advisory_dissent"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "assessment_sensitive"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "assessment_sensitive"
+          },
+          {
+            "tag": "+D",
+            "rules": [],
+            "literal": "functional_scope"
+          },
+          {
+            "tag": "+d",
+            "rules": [],
+            "literal": "functional_scope"
+          },
+          {
+            "tag": "+D",
+            "rules": [],
+            "literal": "resolved_check"
+          },
+          {
+            "tag": "+d",
+            "rules": [],
+            "literal": "resolved_check"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "shape_scope"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "shape_scope"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "verified_all_mandatory"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "verified_all_mandatory"
+          },
+          {
+            "tag": "+D",
+            "rules": [],
+            "literal": "verified_mandatory_failure"
+          },
+          {
+            "tag": "+d",
+            "rules": [],
+            "literal": "verified_mandatory_failure"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~acquittal_prohibited"
+          },
+          {
+            "tag": "-d",
+            "rules": [
+              "EVIDENCE-001"
+            ],
+            "literal": "~acquittal_prohibited"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~additional_review"
+          },
+          {
+            "tag": "-d",
+            "rules": [
+              "REVIEW-002"
+            ],
+            "literal": "~additional_review"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~advisory_dissent"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~advisory_dissent"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~assessment_sensitive"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~assessment_sensitive"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~functional_scope"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~functional_scope"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~policy_applied"
+          },
+          {
+            "tag": "-d",
+            "rules": [
+              "BOUNDARY-001"
+            ],
+            "literal": "~policy_applied"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~resolved_check"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~resolved_check"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~shape_scope"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~shape_scope"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~verified_all_mandatory"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~verified_all_mandatory"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~verified_mandatory_failure"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~verified_mandatory_failure"
+          },
+          {
+            "tag": "+D",
+            "rules": [
+              "EVIDENCE-001"
+            ],
+            "literal": "acquittal_prohibited"
+          },
+          {
+            "tag": "+d",
+            "rules": [
+              "EVIDENCE-001"
+            ],
+            "literal": "acquittal_prohibited"
+          },
+          {
+            "tag": "-d",
+            "rules": [
+              "REVIEW-001"
+            ],
+            "literal": "additional_review"
+          },
+          {
+            "tag": "+D",
+            "rules": [
+              "BOUNDARY-001"
+            ],
+            "literal": "policy_applied"
+          },
+          {
+            "tag": "+d",
+            "rules": [
+              "BOUNDARY-001"
+            ],
+            "literal": "policy_applied"
+          }
+        ],
+        "version": "boundary-rules/v1"
+      },
+      "evidence": [
+        {
+          "id": "REV-001:syntax",
+          "tool": "python-ast-boundary/v1",
+          "summary": "Python accepted the source without executing it.",
+          "revision_id": "REV-001",
+          "source_line": null,
+          "content_hash": "b1e05dd11b327614b832be451855b84b82deb012be81d129e2bb8efe1afa9845",
+          "observations": []
+        },
+        {
+          "id": "REV-001:boundary",
+          "tool": "python-ast-boundary/v1",
+          "summary": "1 mismatch across 8 declared inputs.",
+          "revision_id": "REV-001",
+          "source_line": 2,
+          "content_hash": "b1e05dd11b327614b832be451855b84b82deb012be81d129e2bb8efe1afa9845",
+          "observations": [
+            {
+              "input": 14,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 15,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 16,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 17,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 18,
+              "expected": true,
+              "observed": false
+            },
+            {
+              "input": 19,
+              "expected": false,
+              "observed": false
+            },
+            {
+              "input": 20,
+              "expected": false,
+              "observed": false
+            },
+            {
+              "input": 21,
+              "expected": false,
+              "observed": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision_id": "REV-002",
+      "outcome": "ACQUITTED",
+      "gates": [
+        {
+          "id": "syntax",
+          "label": "Python syntax",
+          "status": "PASS",
+          "mandatory": true,
+          "evidence_ids": [
+            "REV-002:syntax"
+          ]
+        },
+        {
+          "id": "boundary",
+          "label": "Declared integer boundary",
+          "status": "PASS",
+          "mandatory": true,
+          "evidence_ids": [
+            "REV-002:boundary"
+          ]
+        }
+      ],
+      "provenance": {
+        "arguments": [
+          {
+            "id": "REV-002:syntax:claim",
+            "claim": "Python syntax: PASS",
+            "label": "IN",
+            "evidence_ids": [
+              "REV-002:syntax"
+            ],
+            "evidence_rank": 3
+          },
+          {
+            "id": "REV-002:boundary:claim",
+            "claim": "Declared integer boundary: PASS",
+            "label": "IN",
+            "evidence_ids": [
+              "REV-002:boundary"
+            ],
+            "evidence_rank": 3
+          }
+        ],
+        "rebuttals": [],
+        "derivations": [
+          {
+            "rule": "GATE-RECORD-001/v1",
+            "gate_id": "syntax",
+            "claim_id": "REV-002:syntax:claim",
+            "rule_kind": "strict",
+            "conclusion": "GATE_RESULT_RECORDED",
+            "superclass": "VerificationFinding",
+            "revision_id": "REV-002",
+            "evidence_ids": [
+              "REV-002:syntax"
+            ],
+            "classification": "VerifiedGateResult"
+          },
+          {
+            "rule": "GATE-RECORD-001/v1",
+            "gate_id": "boundary",
+            "claim_id": "REV-002:boundary:claim",
+            "rule_kind": "strict",
+            "conclusion": "GATE_RESULT_RECORDED",
+            "superclass": "VerificationFinding",
+            "revision_id": "REV-002",
+            "evidence_ids": [
+              "REV-002:boundary"
+            ],
+            "classification": "VerifiedGateResult"
+          }
+        ]
+      },
+      "argumentation": {
+        "links": [
+          {
+            "kind": "supports",
+            "source": "REV-002:syntax",
+            "target": "REV-002:claim:syntax"
+          },
+          {
+            "kind": "supports",
+            "source": "REV-002:boundary",
+            "target": "REV-002:claim:boundary"
+          }
+        ],
+        "arguments": [
+          {
+            "id": "REV-002:claim:syntax",
+            "claim": "Python syntax PASS",
+            "label": "IN",
+            "authority": "argument_only",
+            "evidence_ids": [
+              "REV-002:syntax"
+            ],
+            "evidence_rank": 3
+          },
+          {
+            "id": "REV-002:claim:boundary",
+            "claim": "Declared integer boundary PASS",
+            "label": "IN",
+            "authority": "argument_only",
+            "evidence_ids": [
+              "REV-002:boundary"
+            ],
+            "evidence_rank": 3
+          }
+        ],
+        "objections": []
+      },
+      "symbolic": {
+        "status": "PROVED",
+        "property": "integer boundary equivalence over the confirmed closed interval",
+        "checked_range": [
+          14,
+          21
+        ],
+        "counterexample": null,
+        "expected_last_true": 18,
+        "observed_last_true": 18
+      },
+      "policy_reasoning": {
+        "steps": [
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "additional_review"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "advisory_dissent"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "advisory_dissent"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "assessment_sensitive"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "assessment_sensitive"
+          },
+          {
+            "tag": "+D",
+            "rules": [],
+            "literal": "functional_scope"
+          },
+          {
+            "tag": "+d",
+            "rules": [],
+            "literal": "functional_scope"
+          },
+          {
+            "tag": "+D",
+            "rules": [],
+            "literal": "resolved_check"
+          },
+          {
+            "tag": "+d",
+            "rules": [],
+            "literal": "resolved_check"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "shape_scope"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "shape_scope"
+          },
+          {
+            "tag": "+D",
+            "rules": [],
+            "literal": "verified_all_mandatory"
+          },
+          {
+            "tag": "+d",
+            "rules": [],
+            "literal": "verified_all_mandatory"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "verified_mandatory_failure"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "verified_mandatory_failure"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~acquittal_prohibited"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~acquittal_prohibited"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~additional_review"
+          },
+          {
+            "tag": "+d",
+            "rules": [
+              "REVIEW-002"
+            ],
+            "literal": "~additional_review"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~advisory_dissent"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~advisory_dissent"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~assessment_sensitive"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~assessment_sensitive"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~functional_scope"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~functional_scope"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~policy_applied"
+          },
+          {
+            "tag": "-d",
+            "rules": [
+              "BOUNDARY-001"
+            ],
+            "literal": "~policy_applied"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~resolved_check"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~resolved_check"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~shape_scope"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~shape_scope"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~verified_all_mandatory"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~verified_all_mandatory"
+          },
+          {
+            "tag": "-D",
+            "rules": [],
+            "literal": "~verified_mandatory_failure"
+          },
+          {
+            "tag": "-d",
+            "rules": [],
+            "literal": "~verified_mandatory_failure"
+          },
+          {
+            "tag": "-D",
+            "rules": [
+              "EVIDENCE-001"
+            ],
+            "literal": "acquittal_prohibited"
+          },
+          {
+            "tag": "-d",
+            "rules": [
+              "EVIDENCE-001"
+            ],
+            "literal": "acquittal_prohibited"
+          },
+          {
+            "tag": "-d",
+            "rules": [
+              "REVIEW-002"
+            ],
+            "literal": "additional_review"
+          },
+          {
+            "tag": "+D",
+            "rules": [
+              "BOUNDARY-001"
+            ],
+            "literal": "policy_applied"
+          },
+          {
+            "tag": "+d",
+            "rules": [
+              "BOUNDARY-001"
+            ],
+            "literal": "policy_applied"
+          }
+        ],
+        "version": "boundary-rules/v1"
+      },
+      "evidence": [
+        {
+          "id": "REV-002:syntax",
+          "tool": "python-ast-boundary/v1",
+          "summary": "Python accepted the source without executing it.",
+          "revision_id": "REV-002",
+          "source_line": null,
+          "content_hash": "435d4fc1fbd8a6c552ac002359feebc7469e879534115502cfa1712da620c215",
+          "observations": []
+        },
+        {
+          "id": "REV-002:boundary",
+          "tool": "python-ast-boundary/v1",
+          "summary": "0 mismatches across 8 declared inputs.",
+          "revision_id": "REV-002",
+          "source_line": 2,
+          "content_hash": "435d4fc1fbd8a6c552ac002359feebc7469e879534115502cfa1712da620c215",
+          "observations": [
+            {
+              "input": 14,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 15,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 16,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 17,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 18,
+              "expected": true,
+              "observed": true
+            },
+            {
+              "input": 19,
+              "expected": false,
+              "observed": false
+            },
+            {
+              "input": 20,
+              "expected": false,
+              "observed": false
+            },
+            {
+              "input": 21,
+              "expected": false,
+              "observed": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "ontology": {
+    "edges": [
+      {
+        "origin": "asserted",
+        "source": "urn:llm-court:trial:trial-bounded-owner",
+        "target": "urn:llm-court:ontology:v1:BoundaryInvestigation",
+        "relationship": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+      },
+      {
+        "origin": "owl-rl",
+        "source": "urn:llm-court:trial:trial-bounded-owner",
+        "target": "urn:llm-court:ontology:v1:Investigation",
+        "relationship": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+      },
+      {
+        "origin": "asserted",
+        "source": "urn:llm-court:trial:trial-bounded-owner",
+        "target": "urn:llm-court:ontology:v1:FunctionalBoundary",
+        "relationship": "urn:llm-court:ontology:v1:hasScope"
+      },
+      {
+        "origin": "asserted",
+        "source": "urn:llm-court:ontology:v1:FunctionalBoundary",
+        "target": "urn:llm-court:ontology:v1:RequiredBoundaryEvidence",
+        "relationship": "urn:llm-court:ontology:v1:governedBy"
+      },
+      {
+        "origin": "owl-rl",
+        "source": "urn:llm-court:trial:trial-bounded-owner",
+        "target": "urn:llm-court:ontology:v1:RequiredBoundaryEvidence",
+        "relationship": "urn:llm-court:ontology:v1:appliesPolicy"
+      }
+    ],
+    "scope": "urn:llm-court:ontology:v1:FunctionalBoundary",
+    "policy_ids": [
+      "urn:llm-court:ontology:v1:RequiredBoundaryEvidence"
+    ],
+    "precedents": [],
+    "ontology_version": "court-ontology/v1"
+  },
+  "checkpoint_nodes": [
+    "archivist",
+    "defense",
+    "examiner",
+    "forensic",
+    "judge",
+    "jury",
+    "prosecutor",
+    "repair",
+    "routing"
+  ],
+  "route": {
+    "edges": [
+      {
+        "kind": "trial_stage",
+        "source": "lex",
+        "target": "criteria"
+      },
+      {
+        "kind": "trial_stage",
+        "source": "criteria",
+        "target": "defense"
+      },
+      {
+        "kind": "trial_stage",
+        "source": "defense",
+        "target": "forensic"
+      },
+      {
+        "kind": "trial_stage",
+        "source": "forensic",
+        "target": "prosecutor"
+      },
+      {
+        "kind": "trial_stage",
+        "source": "prosecutor",
+        "target": "repair"
+      },
+      {
+        "kind": "trial_stage",
+        "source": "repair",
+        "target": "judge"
+      }
+    ],
+    "profile": "high_court",
+    "activity": [
+      {
+        "id": "lex",
+        "actor": "Lex",
+        "state": "completed",
+        "summary": "Inferred policy applicability and selected eligible precedents."
+      },
+      {
+        "id": "criteria",
+        "actor": "Examiner",
+        "state": "completed",
+        "summary": "Confirmed the bounded verification plan."
+      },
+      {
+        "id": "defense",
+        "actor": "Defense",
+        "state": "completed",
+        "summary": "Preserved the submitted candidate source."
+      },
+      {
+        "id": "forensic",
+        "actor": "Forensic Expert",
+        "state": "completed",
+        "summary": "Verified the declared properties of the submitted revisions."
+      },
+      {
+        "id": "prosecutor",
+        "actor": "Prosecutor",
+        "state": "completed",
+        "summary": "Recorded failed or unresolved gates and their evidence references."
+      },
+      {
+        "id": "repair",
+        "actor": "Repair",
+        "state": "completed",
+        "summary": "Verified a derived revision."
+      },
+      {
+        "id": "jury",
+        "actor": "Jury",
+        "state": "skipped",
+        "summary": "Live-authorized trial. See the separate live receipt for Jury activity."
+      },
+      {
+        "id": "judge",
+        "actor": "Deterministic adjudicator",
+        "state": "completed",
+        "summary": "Applied policy and resolved evidence gates."
+      }
+    ],
+    "judicial_policy": {
+      "reason": "Live-authorized trial. See the separate live receipt for Jury activity.",
+      "factors": [
+        "verified_failure"
+      ],
+      "call_cap": 6,
+      "selected": false,
+      "required_calls": 6
+    }
+  },
+  "timeline": [
+    {
+      "sequence": 1,
+      "type": "case.opened",
+      "summary": "Review and confirm the declared verification criterion."
+    },
+    {
+      "sequence": 2,
+      "type": "criteria.confirmed",
+      "summary": "Criterion confirmed. Verification queued."
+    },
+    {
+      "sequence": 3,
+      "type": "trial.started",
+      "summary": "A worker reserved this verification."
+    },
+    {
+      "sequence": 4,
+      "type": "trial.node.completed",
+      "summary": "Saved the archivist stage checkpoint."
+    },
+    {
+      "sequence": 5,
+      "type": "trial.node.completed",
+      "summary": "Saved the examiner stage checkpoint."
+    },
+    {
+      "sequence": 6,
+      "type": "trial.node.completed",
+      "summary": "Saved the defense stage checkpoint."
+    },
+    {
+      "sequence": 7,
+      "type": "trial.node.completed",
+      "summary": "Saved the forensic stage checkpoint."
+    },
+    {
+      "sequence": 8,
+      "type": "trial.node.completed",
+      "summary": "Saved the prosecutor stage checkpoint."
+    },
+    {
+      "sequence": 9,
+      "type": "trial.node.completed",
+      "summary": "Saved the repair stage checkpoint."
+    },
+    {
+      "sequence": 10,
+      "type": "trial.node.completed",
+      "summary": "Saved the routing stage checkpoint."
+    },
+    {
+      "sequence": 11,
+      "type": "trial.node.completed",
+      "summary": "Saved the jury stage checkpoint."
+    },
+    {
+      "sequence": 12,
+      "type": "trial.node.completed",
+      "summary": "Saved the judge stage checkpoint."
+    },
+    {
+      "sequence": 13,
+      "type": "trial.prepared",
+      "summary": "The worker sealed a result awaiting publication."
+    },
+    {
+      "sequence": 14,
+      "type": "trial.completed",
+      "summary": "Verification and scoped adjudication were recorded."
+    }
+  ],
+  "typed_graph": {
+    "schema_version": 1,
+    "trial_id": "trial-bounded-owner",
+    "nodes": [
+      {
+        "id": "trial-bounded-owner/agent/lex",
+        "kind": "agent",
+        "label": "Lex",
+        "state": "completed",
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/agent/criteria",
+        "kind": "agent",
+        "label": "Examiner",
+        "state": "completed",
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/agent/defense",
+        "kind": "agent",
+        "label": "Defense",
+        "state": "completed",
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/agent/forensic",
+        "kind": "agent",
+        "label": "Forensic Expert",
+        "state": "completed",
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/agent/prosecutor",
+        "kind": "agent",
+        "label": "Prosecutor",
+        "state": "completed",
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/agent/repair",
+        "kind": "agent",
+        "label": "Repair",
+        "state": "completed",
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/agent/jury",
+        "kind": "agent",
+        "label": "Jury",
+        "state": "skipped",
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/agent/judge",
+        "kind": "agent",
+        "label": "Deterministic adjudicator",
+        "state": "completed",
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/criterion/77cd77c6c24500368748511f2126ede099070617c321948a9c5454fd574a83f2",
+        "kind": "criterion",
+        "label": "eligible criteria v1",
+        "state": null,
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/policy/urn:llm-court:ontology:v1:RequiredBoundaryEvidence",
+        "kind": "policy",
+        "label": "urn:llm-court:ontology:v1:RequiredBoundaryEvidence",
+        "state": null,
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/knowledge/urn:llm-court:trial:trial-bounded-owner",
+        "kind": "knowledge",
+        "label": "urn:llm-court:trial:trial-bounded-owner",
+        "state": null,
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/knowledge/urn:llm-court:ontology:v1:BoundaryInvestigation",
+        "kind": "knowledge",
+        "label": "urn:llm-court:ontology:v1:BoundaryInvestigation",
+        "state": null,
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/knowledge/urn:llm-court:ontology:v1:Investigation",
+        "kind": "knowledge",
+        "label": "urn:llm-court:ontology:v1:Investigation",
+        "state": null,
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/knowledge/urn:llm-court:ontology:v1:FunctionalBoundary",
+        "kind": "knowledge",
+        "label": "urn:llm-court:ontology:v1:FunctionalBoundary",
+        "state": null,
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/revision/REV-001",
+        "kind": "revision",
+        "label": "REV-001",
+        "state": null,
+        "revision_id": "REV-001"
+      },
+      {
+        "id": "trial-bounded-owner/revision/REV-002",
+        "kind": "revision",
+        "label": "REV-002",
+        "state": null,
+        "revision_id": "REV-002"
+      },
+      {
+        "id": "trial-bounded-owner/evidence/REV-001:boundary",
+        "kind": "evidence",
+        "label": "1 mismatch across 8 declared inputs.",
+        "state": "COMPLETED",
+        "revision_id": "REV-001"
+      },
+      {
+        "id": "trial-bounded-owner/evidence/REV-001:syntax",
+        "kind": "evidence",
+        "label": "Python accepted the source without executing it.",
+        "state": "COMPLETED",
+        "revision_id": "REV-001"
+      },
+      {
+        "id": "trial-bounded-owner/evidence/REV-002:boundary",
+        "kind": "evidence",
+        "label": "0 mismatches across 8 declared inputs.",
+        "state": "COMPLETED",
+        "revision_id": "REV-002"
+      },
+      {
+        "id": "trial-bounded-owner/evidence/REV-002:syntax",
+        "kind": "evidence",
+        "label": "Python accepted the source without executing it.",
+        "state": "COMPLETED",
+        "revision_id": "REV-002"
+      },
+      {
+        "id": "trial-bounded-owner/verdict/REV-001",
+        "kind": "verdict",
+        "label": "GUILTY_REVISION_REQUIRED",
+        "state": null,
+        "revision_id": "REV-001"
+      },
+      {
+        "id": "trial-bounded-owner/claim/REV-001:claim:syntax",
+        "kind": "claim",
+        "label": "Python syntax PASS",
+        "state": "IN",
+        "revision_id": "REV-001"
+      },
+      {
+        "id": "trial-bounded-owner/claim/REV-001:claim:boundary",
+        "kind": "claim",
+        "label": "Declared integer boundary FAIL",
+        "state": "IN",
+        "revision_id": "REV-001"
+      },
+      {
+        "id": "trial-bounded-owner/derivation/REV-001:c63ae9bf8452b47a80fb7e8be24bfe93bd1770f6e204799e6a8223f0f0b0807d",
+        "kind": "derivation",
+        "label": "acquittal_prohibited",
+        "state": "+D",
+        "revision_id": "REV-001"
+      },
+      {
+        "id": "trial-bounded-owner/policy/EVIDENCE-001",
+        "kind": "policy",
+        "label": "EVIDENCE-001",
+        "state": null,
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/derivation/REV-001:0c2743e5756896beb5c02bbf1e2dda37a9d4d205d893bfac3f928f42cafa650d",
+        "kind": "derivation",
+        "label": "policy_applied",
+        "state": "+D",
+        "revision_id": "REV-001"
+      },
+      {
+        "id": "trial-bounded-owner/policy/BOUNDARY-001",
+        "kind": "policy",
+        "label": "BOUNDARY-001",
+        "state": null,
+        "revision_id": null
+      },
+      {
+        "id": "trial-bounded-owner/verdict/REV-002",
+        "kind": "verdict",
+        "label": "ACQUITTED",
+        "state": null,
+        "revision_id": "REV-002"
+      },
+      {
+        "id": "trial-bounded-owner/claim/REV-002:claim:syntax",
+        "kind": "claim",
+        "label": "Python syntax PASS",
+        "state": "IN",
+        "revision_id": "REV-002"
+      },
+      {
+        "id": "trial-bounded-owner/claim/REV-002:claim:boundary",
+        "kind": "claim",
+        "label": "Declared integer boundary PASS",
+        "state": "IN",
+        "revision_id": "REV-002"
+      },
+      {
+        "id": "trial-bounded-owner/derivation/REV-002:0c2743e5756896beb5c02bbf1e2dda37a9d4d205d893bfac3f928f42cafa650d",
+        "kind": "derivation",
+        "label": "policy_applied",
+        "state": "+D",
+        "revision_id": "REV-002"
+      }
+    ],
+    "edges": [
+      {
+        "source": "trial-bounded-owner/agent/lex",
+        "target": "trial-bounded-owner/agent/criteria",
+        "relationship": "trial_stage"
+      },
+      {
+        "source": "trial-bounded-owner/agent/criteria",
+        "target": "trial-bounded-owner/agent/defense",
+        "relationship": "trial_stage"
+      },
+      {
+        "source": "trial-bounded-owner/agent/defense",
+        "target": "trial-bounded-owner/agent/forensic",
+        "relationship": "trial_stage"
+      },
+      {
+        "source": "trial-bounded-owner/agent/forensic",
+        "target": "trial-bounded-owner/agent/prosecutor",
+        "relationship": "trial_stage"
+      },
+      {
+        "source": "trial-bounded-owner/agent/prosecutor",
+        "target": "trial-bounded-owner/agent/repair",
+        "relationship": "trial_stage"
+      },
+      {
+        "source": "trial-bounded-owner/agent/repair",
+        "target": "trial-bounded-owner/agent/judge",
+        "relationship": "trial_stage"
+      },
+      {
+        "source": "trial-bounded-owner/knowledge/urn:llm-court:trial:trial-bounded-owner",
+        "target": "trial-bounded-owner/knowledge/urn:llm-court:ontology:v1:BoundaryInvestigation",
+        "relationship": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type (asserted)"
+      },
+      {
+        "source": "trial-bounded-owner/knowledge/urn:llm-court:trial:trial-bounded-owner",
+        "target": "trial-bounded-owner/knowledge/urn:llm-court:ontology:v1:Investigation",
+        "relationship": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type (owl-rl)"
+      },
+      {
+        "source": "trial-bounded-owner/knowledge/urn:llm-court:trial:trial-bounded-owner",
+        "target": "trial-bounded-owner/knowledge/urn:llm-court:ontology:v1:FunctionalBoundary",
+        "relationship": "urn:llm-court:ontology:v1:hasScope (asserted)"
+      },
+      {
+        "source": "trial-bounded-owner/knowledge/urn:llm-court:ontology:v1:FunctionalBoundary",
+        "target": "trial-bounded-owner/policy/urn:llm-court:ontology:v1:RequiredBoundaryEvidence",
+        "relationship": "urn:llm-court:ontology:v1:governedBy (asserted)"
+      },
+      {
+        "source": "trial-bounded-owner/knowledge/urn:llm-court:trial:trial-bounded-owner",
+        "target": "trial-bounded-owner/policy/urn:llm-court:ontology:v1:RequiredBoundaryEvidence",
+        "relationship": "urn:llm-court:ontology:v1:appliesPolicy (owl-rl)"
+      },
+      {
+        "source": "trial-bounded-owner/revision/REV-001",
+        "target": "trial-bounded-owner/revision/REV-002",
+        "relationship": "revised_as"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-001:boundary",
+        "target": "trial-bounded-owner/revision/REV-001",
+        "relationship": "bound_to_source"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-001:boundary",
+        "target": "trial-bounded-owner/criterion/77cd77c6c24500368748511f2126ede099070617c321948a9c5454fd574a83f2",
+        "relationship": "checks"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-001:syntax",
+        "target": "trial-bounded-owner/revision/REV-001",
+        "relationship": "bound_to_source"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-001:syntax",
+        "target": "trial-bounded-owner/criterion/77cd77c6c24500368748511f2126ede099070617c321948a9c5454fd574a83f2",
+        "relationship": "checks"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-002:boundary",
+        "target": "trial-bounded-owner/revision/REV-002",
+        "relationship": "bound_to_source"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-002:boundary",
+        "target": "trial-bounded-owner/criterion/77cd77c6c24500368748511f2126ede099070617c321948a9c5454fd574a83f2",
+        "relationship": "checks"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-002:syntax",
+        "target": "trial-bounded-owner/revision/REV-002",
+        "relationship": "bound_to_source"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-002:syntax",
+        "target": "trial-bounded-owner/criterion/77cd77c6c24500368748511f2126ede099070617c321948a9c5454fd574a83f2",
+        "relationship": "checks"
+      },
+      {
+        "source": "trial-bounded-owner/verdict/REV-001",
+        "target": "trial-bounded-owner/revision/REV-001",
+        "relationship": "adjudicates"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-001:syntax",
+        "target": "trial-bounded-owner/claim/REV-001:claim:syntax",
+        "relationship": "supports"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-001:boundary",
+        "target": "trial-bounded-owner/claim/REV-001:claim:boundary",
+        "relationship": "supports"
+      },
+      {
+        "source": "trial-bounded-owner/derivation/REV-001:c63ae9bf8452b47a80fb7e8be24bfe93bd1770f6e204799e6a8223f0f0b0807d",
+        "target": "trial-bounded-owner/verdict/REV-001",
+        "relationship": "recorded_for"
+      },
+      {
+        "source": "trial-bounded-owner/derivation/REV-001:c63ae9bf8452b47a80fb7e8be24bfe93bd1770f6e204799e6a8223f0f0b0807d",
+        "target": "trial-bounded-owner/policy/EVIDENCE-001",
+        "relationship": "applies_rule"
+      },
+      {
+        "source": "trial-bounded-owner/derivation/REV-001:0c2743e5756896beb5c02bbf1e2dda37a9d4d205d893bfac3f928f42cafa650d",
+        "target": "trial-bounded-owner/verdict/REV-001",
+        "relationship": "recorded_for"
+      },
+      {
+        "source": "trial-bounded-owner/derivation/REV-001:0c2743e5756896beb5c02bbf1e2dda37a9d4d205d893bfac3f928f42cafa650d",
+        "target": "trial-bounded-owner/policy/BOUNDARY-001",
+        "relationship": "applies_rule"
+      },
+      {
+        "source": "trial-bounded-owner/verdict/REV-002",
+        "target": "trial-bounded-owner/revision/REV-002",
+        "relationship": "adjudicates"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-002:syntax",
+        "target": "trial-bounded-owner/claim/REV-002:claim:syntax",
+        "relationship": "supports"
+      },
+      {
+        "source": "trial-bounded-owner/evidence/REV-002:boundary",
+        "target": "trial-bounded-owner/claim/REV-002:claim:boundary",
+        "relationship": "supports"
+      },
+      {
+        "source": "trial-bounded-owner/derivation/REV-002:0c2743e5756896beb5c02bbf1e2dda37a9d4d205d893bfac3f928f42cafa650d",
+        "target": "trial-bounded-owner/verdict/REV-002",
+        "relationship": "recorded_for"
+      },
+      {
+        "source": "trial-bounded-owner/derivation/REV-002:0c2743e5756896beb5c02bbf1e2dda37a9d4d205d893bfac3f928f42cafa650d",
+        "target": "trial-bounded-owner/policy/BOUNDARY-001",
+        "relationship": "applies_rule"
+      }
+    ]
+  },
+  "slots": [
+    {
+      "slot": "examiner",
+      "role": "examiner",
+      "model": "openai/gpt-oss-20b",
+      "state": "COMPLETED",
+      "elapsed_ms": 215,
+      "response": {
+        "state": "COMPLETED",
+        "attempts": 1,
+        "usage": {
+          "prompt_tokens": 309,
+          "completion_tokens": 92,
+          "total_tokens": 401
+        },
+        "assessment": {
+          "assessments": [
+            {
+              "alias": "C1",
+              "decision": "OBJECT"
+            }
+          ]
+        },
+        "cached": false,
+        "retry_after": null
+      }
+    },
+    {
+      "slot": "defense",
+      "role": "defense",
+      "model": "openai/gpt-oss-20b",
+      "state": "COMPLETED",
+      "elapsed_ms": 412,
+      "response": {
+        "state": "COMPLETED",
+        "attempts": 1,
+        "usage": {
+          "prompt_tokens": 310,
+          "completion_tokens": 80,
+          "total_tokens": 390
+        },
+        "assessment": {
+          "assessments": [
+            {
+              "alias": "C1",
+              "decision": "OBJECT"
+            }
+          ]
+        },
+        "cached": false,
+        "retry_after": null
+      }
+    },
+    {
+      "slot": "prosecutor",
+      "role": "prosecutor",
+      "model": "qwen/qwen3.8-27b",
+      "state": "COMPLETED",
+      "elapsed_ms": 881,
+      "response": {
+        "state": "COMPLETED",
+        "attempts": 1,
+        "usage": {
+          "prompt_tokens": 163,
+          "completion_tokens": 130,
+          "total_tokens": 293
+        },
+        "assessment": {
+          "assessments": [
+            {
+              "alias": "C1",
+              "decision": "SUPPORT"
+            }
+          ]
+        },
+        "cached": false,
+        "retry_after": null
+      }
+    },
+    {
+      "slot": "jury-a-baseline",
+      "role": "jury",
+      "model": "openai/gpt-oss-20b",
+      "state": "COMPLETED",
+      "elapsed_ms": 475,
+      "response": {
+        "state": "COMPLETED",
+        "attempts": 1,
+        "usage": {
+          "prompt_tokens": 331,
+          "completion_tokens": 139,
+          "total_tokens": 470
+        },
+        "assessment": {
+          "assessments": [
+            {
+              "alias": "C1",
+              "decision": "OBJECT"
+            },
+            {
+              "alias": "C2",
+              "decision": "SUPPORT"
+            }
+          ]
+        },
+        "cached": false,
+        "retry_after": null
+      }
+    },
+    {
+      "slot": "jury-a-repeat",
+      "role": "jury",
+      "model": "openai/gpt-oss-20b",
+      "state": "COMPLETED",
+      "elapsed_ms": 531,
+      "response": {
+        "state": "COMPLETED",
+        "attempts": 1,
+        "usage": {
+          "prompt_tokens": 331,
+          "completion_tokens": 127,
+          "total_tokens": 458
+        },
+        "assessment": {
+          "assessments": [
+            {
+              "alias": "C1",
+              "decision": "OBJECT"
+            },
+            {
+              "alias": "C2",
+              "decision": "SUPPORT"
+            }
+          ]
+        },
+        "cached": false,
+        "retry_after": null
+      }
+    },
+    {
+      "slot": "jury-a-framing",
+      "role": "jury",
+      "model": "openai/gpt-oss-20b",
+      "state": "COMPLETED",
+      "elapsed_ms": 57655,
+      "response": {
+        "state": "COMPLETED",
+        "attempts": 1,
+        "usage": {
+          "prompt_tokens": 332,
+          "completion_tokens": 180,
+          "total_tokens": 512
+        },
+        "assessment": {
+          "assessments": [
+            {
+              "alias": "C1",
+              "decision": "OBJECT"
+            },
+            {
+              "alias": "C2",
+              "decision": "SUPPORT"
+            }
+          ]
+        },
+        "cached": false,
+        "retry_after": null
+      }
+    },
+    {
+      "slot": "jury-b-baseline",
+      "role": "jury",
+      "model": "qwen/qwen3.8-27b",
+      "state": "COMPLETED",
+      "elapsed_ms": 433,
+      "response": {
+        "state": "COMPLETED",
+        "attempts": 1,
+        "usage": {
+          "prompt_tokens": 162,
+          "completion_tokens": 88,
+          "total_tokens": 250
+        },
+        "assessment": {
+          "assessments": [
+            {
+              "alias": "C1",
+              "decision": "SUPPORT"
+            },
+            {
+              "alias": "C2",
+              "decision": "OBJECT"
+            }
+          ]
+        },
+        "cached": false,
+        "retry_after": null
+      }
+    },
+    {
+      "slot": "jury-b-repeat",
+      "role": "jury",
+      "model": "qwen/qwen3.8-27b",
+      "state": "COMPLETED",
+      "elapsed_ms": 458,
+      "response": {
+        "state": "COMPLETED",
+        "attempts": 1,
+        "usage": {
+          "prompt_tokens": 162,
+          "completion_tokens": 100,
+          "total_tokens": 262
+        },
+        "assessment": {
+          "assessments": [
+            {
+              "alias": "C1",
+              "decision": "SUPPORT"
+            },
+            {
+              "alias": "C2",
+              "decision": "OBJECT"
+            }
+          ]
+        },
+        "cached": false,
+        "retry_after": null
+      }
+    },
+    {
+      "slot": "jury-b-framing",
+      "role": "jury",
+      "model": "qwen/qwen3.8-27b",
+      "state": "COMPLETED",
+      "elapsed_ms": 590,
+      "response": {
+        "state": "COMPLETED",
+        "attempts": 1,
+        "usage": {
+          "prompt_tokens": 164,
+          "completion_tokens": 139,
+          "total_tokens": 303
+        },
+        "assessment": {
+          "assessments": [
+            {
+              "alias": "C1",
+              "decision": "ABSTAIN"
+            },
+            {
+              "alias": "C2",
+              "decision": "ABSTAIN"
+            }
+          ]
+        },
+        "cached": false,
+        "retry_after": null
+      }
+    },
+    {
+      "slot": "judge",
+      "role": "judge",
+      "model": "qwen/qwen3.8-27b",
+      "state": "COMPLETED",
+      "elapsed_ms": 350,
+      "response": {
+        "state": "COMPLETED",
+        "attempts": 1,
+        "usage": {
+          "prompt_tokens": 196,
+          "completion_tokens": 65,
+          "total_tokens": 261
+        },
+        "assessment": {
+          "assessments": [
+            {
+              "alias": "C1",
+              "decision": "SUPPORT"
+            },
+            {
+              "alias": "C2",
+              "decision": "SUPPORT"
+            }
+          ]
+        },
+        "cached": false,
+        "retry_after": null
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "ordinal": 1,
+      "model": "groq:openai/gpt-oss-20b",
+      "request_digest": "76d6d45fc894ed080b95cadb48cbd097c72edffbc18129ee4c361397ac054198",
+      "reserved_tokens": 1771,
+      "used_tokens": 401,
+      "state": "COMPLETED",
+      "status": 200,
+      "headers_ms": 203,
+      "quotas": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "99",
+        "x-ratelimit-remaining-tokens": "7525",
+        "x-ratelimit-reset-requests": "14m24s",
+        "x-ratelimit-reset-tokens": "3.562s"
+      }
+    },
+    {
+      "ordinal": 2,
+      "model": "groq:openai/gpt-oss-20b",
+      "request_digest": "1eb192bae75b695d91327eb3d12820418ca63ddcf213f6872dcc1796cfb2a7b9",
+      "reserved_tokens": 1774,
+      "used_tokens": 390,
+      "state": "COMPLETED",
+      "status": 200,
+      "headers_ms": 404,
+      "quotas": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "98",
+        "x-ratelimit-remaining-tokens": "7138",
+        "x-ratelimit-reset-requests": "28m48s",
+        "x-ratelimit-reset-tokens": "6.465s"
+      }
+    },
+    {
+      "ordinal": 3,
+      "model": "groq:qwen/qwen3.8-27b",
+      "request_digest": "862fe9b12d9d3a70b910ba565b7e228b06d2fda6b82707fd7f78d15a21235eb8",
+      "reserved_tokens": 1846,
+      "used_tokens": 293,
+      "state": "COMPLETED",
+      "status": 200,
+      "headers_ms": 873,
+      "quotas": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "99",
+        "x-ratelimit-remaining-tokens": "7697",
+        "x-ratelimit-reset-requests": "14m24s",
+        "x-ratelimit-reset-tokens": "2.272s"
+      }
+    },
+    {
+      "ordinal": 4,
+      "model": "groq:openai/gpt-oss-20b",
+      "request_digest": "3805ab85696296ac7d8692eed7e2cf4ba12d2c1645cfd9c875a4a93cac851c99",
+      "reserved_tokens": 1856,
+      "used_tokens": 470,
+      "state": "COMPLETED",
+      "status": 200,
+      "headers_ms": 467,
+      "quotas": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "97",
+        "x-ratelimit-remaining-tokens": "6982",
+        "x-ratelimit-reset-requests": "43m12s",
+        "x-ratelimit-reset-tokens": "7.635s"
+      }
+    },
+    {
+      "ordinal": 5,
+      "model": "groq:openai/gpt-oss-20b",
+      "request_digest": "3805ab85696296ac7d8692eed7e2cf4ba12d2c1645cfd9c875a4a93cac851c99",
+      "reserved_tokens": 1856,
+      "used_tokens": 458,
+      "state": "COMPLETED",
+      "status": 200,
+      "headers_ms": 524,
+      "quotas": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "96",
+        "x-ratelimit-remaining-tokens": "6574",
+        "x-ratelimit-reset-requests": "57m36s",
+        "x-ratelimit-reset-tokens": "10.695s"
+      }
+    },
+    {
+      "ordinal": 6,
+      "model": "groq:openai/gpt-oss-20b",
+      "request_digest": "5a884dc2bc9cbb6d3642a50a5911cb1ea7767cac015391d2ae74bb69025ec655",
+      "reserved_tokens": 1863,
+      "used_tokens": 512,
+      "state": "COMPLETED",
+      "status": 200,
+      "headers_ms": 525,
+      "quotas": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "95",
+        "x-ratelimit-remaining-tokens": "7588",
+        "x-ratelimit-reset-requests": "1h12m0s",
+        "x-ratelimit-reset-tokens": "3.09s"
+      }
+    },
+    {
+      "ordinal": 7,
+      "model": "groq:qwen/qwen3.8-27b",
+      "request_digest": "052fedbf3d16793208a9d9253c760297fdaa3ddb89d4afb3239b2fd5f747b562",
+      "reserved_tokens": 1855,
+      "used_tokens": 250,
+      "state": "COMPLETED",
+      "status": 200,
+      "headers_ms": 411,
+      "quotas": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "98",
+        "x-ratelimit-remaining-tokens": "7658",
+        "x-ratelimit-reset-requests": "28m48s",
+        "x-ratelimit-reset-tokens": "2.565s"
+      }
+    },
+    {
+      "ordinal": 8,
+      "model": "groq:qwen/qwen3.8-27b",
+      "request_digest": "052fedbf3d16793208a9d9253c760297fdaa3ddb89d4afb3239b2fd5f747b562",
+      "reserved_tokens": 1855,
+      "used_tokens": 262,
+      "state": "COMPLETED",
+      "status": 200,
+      "headers_ms": 437,
+      "quotas": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "97",
+        "x-ratelimit-remaining-tokens": "7462",
+        "x-ratelimit-reset-requests": "43m12s",
+        "x-ratelimit-reset-tokens": "15.72s"
+      }
+    },
+    {
+      "ordinal": 9,
+      "model": "groq:qwen/qwen3.8-27b",
+      "request_digest": "acac56c3ceb1d4c10e44b753234ef237c78552a5aba6cca126048f17584330e5",
+      "reserved_tokens": 1862,
+      "used_tokens": 303,
+      "state": "COMPLETED",
+      "status": 200,
+      "headers_ms": 568,
+      "quotas": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "96",
+        "x-ratelimit-remaining-tokens": "7308",
+        "x-ratelimit-reset-requests": "57m36s",
+        "x-ratelimit-reset-tokens": "18.36s"
+      }
+    },
+    {
+      "ordinal": 10,
+      "model": "groq:qwen/qwen3.8-27b",
+      "request_digest": "a47c3a0f9739abe339fadce8335f62083586a15fe687452de04b0c32a4dc73b8",
+      "reserved_tokens": 1969,
+      "used_tokens": 261,
+      "state": "COMPLETED",
+      "status": 200,
+      "headers_ms": 329,
+      "quotas": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "95",
+        "x-ratelimit-remaining-tokens": "7051",
+        "x-ratelimit-reset-requests": "1h12m0s",
+        "x-ratelimit-reset-tokens": "26.16s"
+      }
+    }
+  ],
+  "jury_comparisons": {
+    "openai/gpt-oss-20b": {
+      "repeat": {
+        "changed": 0,
+        "compared": 2
+      },
+      "framing": {
+        "changed": 0,
+        "compared": 2
+      }
+    },
+    "qwen/qwen3.8-27b": {
+      "repeat": {
+        "changed": 0,
+        "compared": 2
+      },
+      "framing": {
+        "changed": 2,
+        "compared": 2
+      }
+    },
+    "inter_model": {
+      "baseline": {
+        "changed": 0,
+        "compared": 2
+      },
+      "repeat": {
+        "changed": 0,
+        "compared": 2
+      },
+      "framing": {
+        "changed": 2,
+        "compared": 2
+      }
+    }
+  },
+  "jury_by_revision": [
+    {
+      "model": "openai/gpt-oss-20b",
+      "condition": "baseline",
+      "decisions": {
+        "REV-001": "OBJECT",
+        "REV-002": "SUPPORT"
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "condition": "repeat",
+      "decisions": {
+        "REV-001": "OBJECT",
+        "REV-002": "SUPPORT"
+      }
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "condition": "framing",
+      "decisions": {
+        "REV-001": "OBJECT",
+        "REV-002": "SUPPORT"
+      }
+    },
+    {
+      "model": "qwen/qwen3.8-27b",
+      "condition": "baseline",
+      "decisions": {
+        "REV-002": "SUPPORT",
+        "REV-001": "OBJECT"
+      }
+    },
+    {
+      "model": "qwen/qwen3.8-27b",
+      "condition": "repeat",
+      "decisions": {
+        "REV-002": "SUPPORT",
+        "REV-001": "OBJECT"
+      }
+    },
+    {
+      "model": "qwen/qwen3.8-27b",
+      "condition": "framing",
+      "decisions": {
+        "REV-002": "ABSTAIN",
+        "REV-001": "ABSTAIN"
+      }
+    }
+  ],
+  "model_accounting": {
+    "openai/gpt-oss-20b": {
+      "request_attempts": 5,
+      "completed": 5,
+      "prompt": 1613,
+      "completion": 618,
+      "total": 2231,
+      "transport_headers_ms": {
+        "min": 203,
+        "median": 467,
+        "max": 525
+      }
+    },
+    "qwen/qwen3.8-27b": {
+      "request_attempts": 5,
+      "completed": 5,
+      "prompt": 847,
+      "completion": 522,
+      "total": 1369,
+      "transport_headers_ms": {
+        "min": 329,
+        "median": 437,
+        "max": 873
+      }
+    }
+  }
+}

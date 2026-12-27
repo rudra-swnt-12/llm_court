@@ -1,8 +1,12 @@
 # Implementation status
 
+## First bounded owner live trial
+
+One separately approved owner case sealed with ten validated live responses, 3,600 reconciled tokens and USD 0 cost. The original required revision and its independently verified repair was acquitted. A backend readiness assessment is available for Stage 9 planning, subject to separate approval. See the [trial report](../research/BOUNDED-OWNER-TRIAL.md) and [readiness assessment](../research/STAGE-9-BACKEND-READINESS.md).
+
 ## External service validation update
 
-Hosted Supabase Auth passed two controlled account sign-ins and 11 isolated application checks on disposable PostgreSQL. Public signup was confirmed disabled in Supabase and the application. Groq authenticated the read-only catalog and listed both smoke models active. Actual free capacity and the exact inference approval remain open. See the [external validation report](EXTERNAL-SERVICE-VALIDATION.md).
+Hosted Supabase Auth passed two controlled account sign-ins and 11 isolated application checks on disposable PostgreSQL. Public signup was confirmed disabled in Supabase and the application. Groq authenticated the read-only catalog and listed both smoke models active. Separate Free-plan smoke and owner-level execution subsequently passed. See the [external validation report](EXTERNAL-SERVICE-VALIDATION.md).
 
 ## Live integration update
 
@@ -19,7 +23,7 @@ Validated baseline `c40e6a4` remains an ancestor of the local `development/intel
 | M0 | Locally validated subset | The original 137-item matrix and 18 extension requirements now document the validation coverage. Hosted CI remains open. |
 | M1 | Partially implemented | Preserved legacy advisory graph and retained drafts. Saved advice can attach to exact source with no verdict authority. Live legacy behavior and license confirmation remain open. |
 | M2 | Locally validated subset | Trial, event and checkpoint contracts now carry ownership through case isolation and tenant-scoped history. PostgreSQL migrated the legacy owner records. Hosted scale and retention remain open. |
-| M3 | Locally validated subset | Exact per-account provider disclosure, key isolation, durable reservation/settlement, rate caps and live transport verified with mock HTTP. Actual provider availability and free-only execution await approval. |
+| M3 | Locally validated subset | Exact per-account disclosure, owner key isolation and reservation/settlement validated in a live ten-request Free-plan trial. Hosted operational scaling remains open. |
 | M4 | Locally validated subset | Versioned bounded AST membership and literal-pattern matching, plus independent community counterexample checks with ledger provenance. General Python analysis and execution isolation remain open. |
 | M5 | Locally validated subset | Owner-confirmed public snapshots with replay, graphs and export. Withdrawal removes public access. A fuller replay workspace and hosted cache validation remain open. |
 | M6 | Locally validated subset | Ontology and precedence remain scoped. Retrieval now enforces case owner isolation and excludes superseded records. Broader ontology and repository parsing remain open. |
@@ -27,7 +31,7 @@ Validated baseline `c40e6a4` remains an ancestor of the local `development/intel
 | M8 | Locally validated subset | Human, synthetic and live model assessments remain separately identifiable. Synthetic calibration and deduplication are tenant-scoped. Real calibration and larger blinded experiments remain open. |
 | M9 | Locally validated subset | Preserved typed routing, checkpoints and four profiles. Owner-approved live advisory slots run in the existing graph and are lease-fenced. Verified evidence continues to decide the authoritative verdict. |
 | M10 | Locally validated subset | Functional account, personal/public registry, publication, graph and community controls. Stage 9 design remains deferred. |
-| M11 | Offline-validated subset | Preserved frozen v1/v2 experiments and produced the exact payload-bound live smoke. Mocked transport passed. Real pilot and larger independently labelled research remain open. |
-| M12 | Locally validated subset | Supabase Auth integration verified with a mock provider, revocable sessions, tenant routes and PostgreSQL RLS. Hosted Auth, account recovery, global production rate limiting, isolation execution and operation remain open. |
+| M11 | Offline-validated subset | Frozen offline records, live Jury smoke and first bounded owner trial are recorded separately. Larger independently labelled research remains open. |
+| M12 | Locally validated subset | Hosted Supabase Auth and controlled tenant checks passed. Account recovery, global production rate limiting, isolation execution and operation remain open. |
 
 Read the [audited baseline](INTELLIGENCE-BASELINE.md), [approved continuation plan](INTELLIGENCE-UPGRADE.md), [updated traceability](TRACEABILITY.md) and [exact smoke proposal](M11-LIVE-READINESS-SMOKE.md). The initial plan’s approval gate has been satisfied for Stages 1–8. Stage 9 and external actions still have separate gates.
