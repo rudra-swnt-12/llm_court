@@ -6,6 +6,10 @@ Stage 9 is visually approved by Rudra after personal Chrome review at `74b3917`.
 
 The independent research implementation and synthetic pilots are complete under the approved offline budget. The [implementation report](../research/INDEPENDENT-EVALUATION-IMPLEMENTATION.md) documents the results. Independent ground-truth review and separate owner approval remain required before enabling any confirmatory holdout scoring. The [reviewer and custody kit](../research/reviewer-kit/README.md) is ready for external intake.
 
+## Portfolio release planning
+
+The independent reviewer handoff was accepted at `44a2ef5`. Confirmatory evaluation is deferred while independent human reviewers are unavailable. Ground truth, split isolation, custody, independent reproduction and owner authorization remain required. The [technical audit](../architecture/PORTFOLIO-RELEASE-AUDIT.md) and [engineering roadmap](PORTFOLIO-RELEASE-ROADMAP.md) are ready for approval. Implementation has not begun.
+
 ## First bounded owner live trial
 
 One separately approved owner case sealed with ten validated live responses, 3,600 reconciled tokens and USD 0 cost. The original required revision and its independently verified repair was acquitted. Stage 9 subsequently used the sealed result as its inspectable reference replay. See the [trial report](../research/BOUNDED-OWNER-TRIAL.md) and [readiness assessment](../research/STAGE-9-BACKEND-READINESS.md).
