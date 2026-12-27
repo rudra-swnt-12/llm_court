@@ -248,5 +248,5 @@ Rudra personally approved the Stage 9 visual design and interactions in Chrome a
 | Lex precision and provenance | Engineering fixture validated | Positive precision 2/3 → 2/2, recall 2/2 throughout, empty-query control passes. Historical assessments frozen. |
 | Recovery and defensive invariants | Locally validated | Four cross-process interruption stages on PostgreSQL plus existing session, publication, blind Jury, evidence and mocked provider checks. |
 | Build, connected CI and restore | Locally validated | Pinned images and non-root backend services, 23/23 executed connected Chrome, zero skips and disposable digest-matched restore. Hosted validation remains separate. |
-| Accessibility and portfolio | Validated subset | Static replay artifact and screenshots, 9/9 Linux Firefox replay tests, keyboard and automated accessibility. Manual spoken review remains open. |
+| Accessibility and portfolio | Validated subset | Static replay artifact and screenshots, 9/9 Linux Firefox replay tests, 23/23 connected Firefox tests, keyboard and automated accessibility. Manual spoken review remains open. |
 | Research custody and scope | Unchanged | Independent confirmatory evaluation remains locked pending human review and approval. |

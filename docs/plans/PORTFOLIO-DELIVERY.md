@@ -25,6 +25,20 @@ The engineering release builds on `3054356` and preserves the Stage 9 visual bas
 | Symbolic | Existing comparison certificate and an affine positive-slope comparison fragment with straight-line local expressions. Exact threshold/witness arithmetic is checked against the full primary observations. Corrupted or unsupported evidence yields UNSUPPORTED. Broader branches can be verified by enumeration without a symbolic certificate. |
 | Outside scope | Arbitrary calls, imports, side effects, loops, comprehensions, general Python execution, remote sandbox and solver installation. No property-based test or model assessment establishes a proof of arbitrary software. |
 
+### Verification resource measurements
+
+One local macOS arm64 process ran Python 3.12.14. Each profile checked a representative eligibility predicate across the full 128-value domain (−64 through 63, cutoff 12), with 30 warm-up calls followed by 300 measured calls. Each call produced 128 observations and an acquittal. The process peak RSS was 33.5 MiB, including interpreter and dependencies.
+
+| Profile | Median (ms) | 95th percentile (ms) |
+| --- | ---: | ---: |
+| Boundary | 0.083 | 0.091 |
+| Predicate | 0.215 | 0.230 |
+| Membership | 0.205 | 0.211 |
+| Literal match | 0.182 | 0.194 |
+| Typed locals | 0.234 | 0.248 |
+
+These measurements are single-process in-memory verification timings. They exclude API, database and queue overhead. The grammar and input budget checks remain the enforcement limits.
+
 ## Retrieval comparison
 
 Both rankers processed the same authored engineering fixture. Two records are relevant, one is an eligible distractor, and one is out of scope. This is a local regression comparison.
@@ -40,9 +54,9 @@ The empty-query control improved from 0/1 to 1/1 correct empty responses. Vector
 
 - **Backend:** 82 tests passed. Ruff, mypy, OpenAPI drift, smoke and historical offline regression evaluations passed. The latter ran offline from existing fixtures. Sealed research results and the independent runner were unchanged.
 - **Recovery:** Four disposable PostgreSQL process drills passed: interrupted before checkpoint, interrupted inside a stage, interruption after preparation, and cancellation with replacement lease. Each checked stale update refusal and unique terminal event order. Existing mocked remote checks retained uncertainty and did not resend a dispatched slot.
-- **Connected CI entry point:** 23 Chromium tests executed and passed with zero skips, failures or flakes, locally running the same script wired into hosted CI. It used local fake authentication and a real disposable worker/DB. Hosted CI execution status is a separate check.
-- **Compose and restore:** Pinned images built locally, PostgreSQL 16.12 became healthy, migration exited successfully and API readiness reported head f053d87ce1a1. The backend ran as UID 10001 without test or environment files. A real worker sealed one local inert fixture, and a custom-format backup restored the same schema, 1 trial, 1 revision, 3 evidence records and 13 events with identical digests. This was a disposable restore drill, not a representative production-volume test.
-- **Firefox:** Nine Linux Firefox tests passed against the pinned Playwright test image, covering replay, four graphs, responsive themes, keyboard and automated accessibility. Connected owner/community tests were exercised in Chrome. The earlier native macOS profile-launch problem was not retested as a release gate after Linux passed.
+- **Connected CI entry point:** 23 Chromium tests executed and passed with zero skips, failures or flakes, locally running the same script wired into hosted CI. It used local fake authentication and a real disposable worker/DB. The first hosted run reached 22/23. The offline summary assertion expired before reporting a response status. The revised test now explicitly checks HTTP 200 and the expected aggregate.
+- **Compose and restore:** Pinned images built locally, PostgreSQL 16.12 became healthy, migration exited successfully and API readiness passed with head f053d87ce1a1. The backend ran as UID 10001 without test or environment files. A real worker sealed one local inert fixture, and a custom-format backup restored the same schema, 1 trial, 1 revision, 3 evidence records and 13 events with identical digests. This was a disposable restore drill, not a representative production-volume test.
+- **Firefox:** Firefox 162.0.1 in the pinned Linux Playwright 1.66.1 image passed nine offline tests and all 23 connected tests with zero skips. These cover replay, four graphs, responsive themes, keyboard, automated accessibility, accounts and community. The earlier native macOS profile-launch problem was not retested after Linux passed.
 - **Accessibility and demo:** The production build was exercised from the landing through the recorded trial and all four graphs in Chrome. The failed gate focus and independent evidence were visually reviewed. The preview made zero external or API requests. Automation includes accessible evidence/graph structure, keyboard focus restoration and reduced motion. Actual spoken VoiceOver/NVDA testing has not been performed.
 
 ## Portfolio walkthrough and blockers
@@ -52,4 +66,4 @@ The empty-query control improved from 0/1 to 1/1 correct empty responses. Vector
 3. Open Receipts to distinguish the local Jury checkpoint and skipped synthetic path from the six historical live Jury assessments. The synthetic guided replay is a separate path.
 4. Use the [operations guide](../architecture/PORTFOLIO-OPERATIONS.md) for the build and local stack. The release folder includes a static ZIP, local screenshot gallery, exact retrieval counts and checksums.
 
-Remaining release gates: manual VoiceOver or NVDA, connected Firefox coverage if required for a public release, hosted operations / TLS / proxy and demand validation, owner license/hosting decisions, and independently reviewed confirmatory custody. No new provider usage or public deployment was performed. Stage 9’s visual design, archived trial records and confirmatory lock remain intact.
+Remaining release gates: manual VoiceOver or NVDA, hosted operations / TLS / proxy and demand validation, owner license/hosting decisions, and independently reviewed confirmatory custody. No new provider usage or public deployment was performed. Stage 9’s visual design, archived trial records and confirmatory lock remain intact.

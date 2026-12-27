@@ -129,7 +129,11 @@ test('owner inspects all five offline intelligence mechanisms in a sealed repair
   await panel.getByLabel('Active intelligence revision').selectOption('REV-002')
   await expect(panel.getByText('PROVED', { exact: true })).toBeVisible()
   await page.getByText('Offline research results', { exact: true }).click()
-  await page.getByRole('button', { name: 'Load aggregate results' }).click()
+  const [researchSummary] = await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/research/offline', { timeout: 15_000 }),
+    page.getByRole('button', { name: 'Load aggregate results' }).click(),
+  ])
+  expect(researchSummary.status(), 'The authenticated offline summary should load').toBe(200)
   await expect(page.getByText(/integrated offline · 12\/12 scoped outcomes/)).toBeVisible()
   const [exported] = await Promise.all([
     page.waitForEvent('download'),
