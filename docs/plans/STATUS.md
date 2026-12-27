@@ -30,7 +30,7 @@ Validated baseline `c40e6a4` remains an ancestor of the local `development/intel
 | M7 | Locally validated subset | Human Jury, structured objections, proposed evidence, owner reviews, moderation and linked retrials. Contributions remain advisory. Broader policy grounding remains open. |
 | M8 | Locally validated subset | Human, synthetic and live model assessments remain separately identifiable. Synthetic calibration and deduplication are tenant-scoped. Real calibration and larger blinded experiments remain open. |
 | M9 | Locally validated subset | Preserved typed routing, checkpoints and four profiles. Owner-approved live advisory slots run in the existing graph and are lease-fenced. Verified evidence continues to decide the authoritative verdict. |
-| M10 | Locally validated subset | Stage 9 landing, connected and recorded workspaces, case graphs, and retained account, registry and community workflows validated locally. See the [frontend report](STAGE-9-FRONTEND-REPORT.md). |
+| M10 | Locally validated subset | Stage 9 visual QA refined the landing, connected workflows and recorded-case graphs. Chrome and WebKit verification passed. Firefox launch and manual screen-reader verification remain open. See the [visual QA report](STAGE-9-VISUAL-QA-REPORT.md). |
 | M11 | Offline-validated subset | Frozen offline records, live Jury smoke and first bounded owner trial are recorded separately. Larger independently labelled research remains open. |
 | M12 | Locally validated subset | Hosted Supabase Auth and controlled tenant checks passed. Account recovery, global production rate limiting, isolation execution and operation remain open. |
 

@@ -207,3 +207,14 @@ Evidence aliases refer to the following repository files.
 | Live Jury presentation | Locally validated | Skipped synthetic path, six sealed external receipts, local Jury checkpoint, and recorded rate-limit wait have distinct presentation. Stage 9 cross-view regression. | Provider metrics for future live executions require separate approval. |
 | Real trial replay and resource accounting | Locally validated | Accepted redacted trial with both verdicts, all ten receipts, symbolic and policy evidence, and unweighted reliability. Replay works without API access. | Reference coverage is one bounded case. |
 | Responsiveness, accessibility and performance | Locally validated subset | Both themes, four widths, keyboard controls, reduced motion, DOM graph alternative, and lazy chunks. | Manual screen-reader and hosted performance validation remain open. |
+
+
+## Stage 9 visual QA
+
+| Requirement | Status | Evidence and remaining scope |
+| --- | --- | --- |
+| Independent screen-by-screen audit and refinement | Reviewed locally | Before/after browser captures and report cover all existing Stage 9 screenshots plus signed-out account and registry. Editorial composition, agent attribution and workflow hierarchy refined. |
+| Four graph views and accessible inspection | Verified in Chrome and WebKit | Recorded topology preserved. Search, zoom, keyboard relationship inspection, focus restoration and revision synchronization are covered. Large and historically complex graphs remain outside the bounded case. |
+| Cross-browser and accessibility | Validated subset | Chrome and WebKit passed the local suite. Firefox runtime exits before page load. Automated WCAG rules, keyboard, native confirmation cancel, reduced motion and accessible tree verification passed. Manual screen-reader listening remains open. |
+| Performance | Measured locally | Matched production builds with cold and warm Chrome visits, font loading, layout shift, interaction readiness, lazy chunks and JavaScript heap. No hosted measurements. |
+| Privacy, backend and deployment boundary | Validated locally | Backend and connected browser suites, API and migration drift, and redacted release scans. The accepted trial, server authority and inference flags remain unchanged. |
