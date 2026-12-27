@@ -165,9 +165,9 @@ def propose_boundary_repair(source: str, criterion: BoundaryCriterion, original:
     expression = matched[0]
     if expression.end_lineno != expression.lineno or expression.end_col_offset is None:
         return None
-    lines = source.encode("utf-8").split(b"\n")
+    lines = source.encode("utf-8").splitlines(keepends=True)
     row = expression.lineno - 1
     operand = ast.unparse(expression.left)
     replacement = f"{operand} <= {criterion.inclusive_upper}".encode()
     lines[row] = lines[row][:expression.col_offset] + replacement + lines[row][expression.end_col_offset:]
-    return b"\n".join(lines).decode("utf-8")
+    return b"".join(lines).decode("utf-8")

@@ -290,6 +290,18 @@ def test_filings_and_precedent_invalidation_do_not_rewrite_a_sealed_verdict(data
     next_claim = acquire(database, 12)
     assert next_claim is not None
     assert [item.case_id for item in eligible_precedents(database, next_claim.trial)] == [case.id]
+
+    from app.investigations.models import TrialObservation
+
+    stored = database.get(TrialObservation, (claim.trial.id, "REV-001:boundary"))
+    assert stored is not None
+    payload = dict(stored.payload)
+    stored.payload = {**payload, "id": "different-record"}
+    database.flush()
+    assert eligible_precedents(database, next_claim.trial) == ()
+    stored.payload = payload
+    database.flush()
+
     excluded = invalidate_precedent(database, case.id, InvalidationRequest(
         evidence_id="REV-001:boundary", reason="Reserve this record for separate evaluation.",
     ))

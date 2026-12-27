@@ -1,8 +1,10 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from app.court.verdict import Gate, GateStatus, Outcome, adjudicate
-from app.verification.boundary import verify_boundary
+from app.verification.boundary import propose_boundary_repair, verify_boundary
 from app.verification.record_demo import CRITERION, REVISIONS, build_recording
 
 
@@ -43,3 +45,12 @@ def test_replay_matches_current_verifier():
     assert json.loads(fixture.read_text()) == record
     assert record["synthetic"] is True
     assert len(record["events"]) == 8
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+def test_boundary_repair_preserves_python_source_line_endings(newline):
+    original = newline.join(("# café", "def eligible(age):", "    return age < 18", ""))
+    before = verify_boundary(original, "REV-001", CRITERION)
+    corrected = propose_boundary_repair(original, CRITERION, before)
+    assert corrected == original.replace("age < 18", "age <= 18")
+    assert verify_boundary(corrected, "REV-002", CRITERION).outcome is Outcome.ACQUITTED

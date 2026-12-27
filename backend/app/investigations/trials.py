@@ -1,3 +1,4 @@
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from uuid_utils import uuid7
@@ -117,11 +118,17 @@ def eligible_precedents(db: Session, scope: TrialEnvelope) -> tuple[Precedent, .
     )
     records = []
     for item, trial, artifact in rows:
-        record = EvidenceRecord.model_validate(item.payload)
-        criterion = CriterionVersion.model_validate(trial.criterion)
-        revision = Revision.model_validate(artifact.payload)
+        try:
+            record = EvidenceRecord.model_validate(item.payload)
+            criterion = CriterionVersion.model_validate(trial.criterion)
+            revision = Revision.model_validate(artifact.payload)
+        except ValidationError:
+            continue
         if (
-            record.run_status is not RunStatus.COMPLETED
+            record.id != item.id
+            or record.revision_id != item.revision_id
+            or revision.id != artifact.id
+            or record.run_status is not RunStatus.COMPLETED
             or record.oracle is not OracleTier.CONFIRMED_CRITERION
             or record.observation is GateStatus.UNKNOWN
             or record.trial_id != trial.id

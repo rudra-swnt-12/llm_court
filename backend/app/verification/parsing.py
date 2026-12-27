@@ -16,7 +16,7 @@ class SourceLimit(ValueError):
 
 
 def parse_source(source: str) -> ast.Module:
-    if len(source.encode()) > MAX_SOURCE_BYTES:
+    if len(source) > MAX_SOURCE_BYTES or len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
         raise SourceLimit("Source byte limit exceeded.")
     depth = 0
     try:
