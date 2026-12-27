@@ -2,13 +2,13 @@
 
 ## Stage 9 visual approval and next phase
 
-Stage 9 is visually approved by Rudra after personal Chrome review at `74b3917`. The design system, frontend architecture and product scope are frozen. Firefox validation and manual screen-reader testing remain outstanding release checks. See [visual acceptance](VISUAL-ACCEPTANCE.md).
+Stage 9 is visually approved by Rudra after personal Chrome review at `74b3917`. The design system, frontend architecture and product scope are frozen. Linux Firefox passed the offline replay matrix. Connected Firefox and manual screen-reader testing remain outstanding release checks. See [visual acceptance](VISUAL-ACCEPTANCE.md).
 
 The independent research implementation and synthetic pilots are complete under the approved offline budget. The [implementation report](../research/INDEPENDENT-EVALUATION-IMPLEMENTATION.md) documents the results. Independent ground-truth review and separate owner approval remain required before enabling any confirmatory holdout scoring. The [reviewer and custody kit](../research/reviewer-kit/README.md) is ready for external intake.
 
 ## Portfolio release planning
 
-The independent reviewer handoff was accepted at `44a2ef5`. Confirmatory evaluation is deferred while independent human reviewers are unavailable. Ground truth, split isolation, custody, independent reproduction and owner authorization remain required. The [technical audit](../architecture/PORTFOLIO-RELEASE-AUDIT.md) and [engineering roadmap](PORTFOLIO-RELEASE-ROADMAP.md) are ready for approval. Implementation has not begun.
+The independent reviewer handoff was accepted at `44a2ef5`. Confirmatory evaluation is deferred while independent human reviewers are unavailable. Ground truth, split isolation, custody, independent reproduction and owner authorization remain required. The [engineering roadmap](PORTFOLIO-RELEASE-ROADMAP.md) was approved and implemented as a locally validated portfolio release. See the [delivery report](PORTFOLIO-DELIVERY.md) for residual checks.
 
 ## First bounded owner live trial
 
@@ -40,7 +40,7 @@ Validated baseline `c40e6a4` remains an ancestor of the local `development/intel
 | M7 | Locally validated subset | Human Jury, structured objections, proposed evidence, owner reviews, moderation and linked retrials. Contributions remain advisory. Broader policy grounding remains open. |
 | M8 | Locally validated subset | Human, synthetic and live model assessments remain separately identifiable. Synthetic calibration and deduplication are tenant-scoped. Real calibration and larger blinded experiments remain open. |
 | M9 | Locally validated subset | Preserved typed routing, checkpoints and four profiles. Owner-approved live advisory slots run in the existing graph and are lease-fenced. Verified evidence continues to decide the authoritative verdict. |
-| M10 | Stage 9 visually approved and frozen | Personal Chrome approval applies to `74b3917`. Browser QA passed in Chrome and WebKit. Firefox validation and manual screen-reader verification remain open release checks. |
+| M10 | Stage 9 visually approved and frozen | Personal Chrome approval applies to `74b3917`. Browser QA passed in Chrome and WebKit. Linux Firefox replay passed. Connected Firefox and manual screen-reader verification remain open release checks. |
 | M11 | Offline infrastructure and synthetic pilots validated. Confirmatory evaluation locked. | Published fixtures remain regressions. Independent benchmark custody, label review, confirmatory unlock and external reproduction are outstanding. |
 | M12 | Locally validated subset | Hosted Supabase Auth and controlled tenant checks passed. Account recovery, global production rate limiting, isolation execution and operation remain open. |
 

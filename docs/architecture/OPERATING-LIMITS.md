@@ -1,34 +1,14 @@
 # Operating limits
 
-## Development profiles
+| Surface | Boundaries |
+| --- | --- |
+| Verification | Confirmed function, source revision and explicit integer interval, at most 128 values. The default comparison profile remains intact. Other profiles add Boolean predicates, literal membership and matching. The opt-in locals profile adds typed, single-assignment locals and simple total returns. |
+| Parser and interpreter | 16,384 UTF-8 source bytes, 2,048 tokens, grouping depth 48, 2,048 AST nodes and tree depth 64. Locals restricts the AST further to 96 nodes and 512 lowered blocks. Integer magnitude is bounded at 1,000,000,000. Unsupported and exhausted paths give unknown evidence. |
+| Repository intake | 1 MiB compressed archive, 2 MiB expanded metadata, 128 entries and 16 KiB per analyzed file. Parses declarations without extraction or repository execution. |
+| Authority | Verified evidence is bound to a criterion digest, trial, revision and source digest. Inference, precedent, synthetic Jury responses and accepted arguments are advisory. Missing mandatory evidence cannot produce acquittal. |
+| Isolation | User-submitted Python is inert. Runtime execution is disabled; its receipt is NOT_RUN. Live and legacy provider paths are disabled in the shipped local Compose stack. |
+| Cases and privacy | The connected product scopes histories and inference settings by owner. Public snapshots use an allowlisted projection and can be withdrawn. Human Jury contributions are blinded until the applicable gate. |
+| Operations | PostgreSQL leases fence stale workers; checkpoints retain resumable node results and prepared verdicts. The local stack is a single-host engineering setup. Hosted load, monitoring and public operational sign-off remain open. |
+| Research | The published offline and real trial records are retained. Modern engineering fixtures are deterministic or synthetic. Independent confirmatory scoring remains locked. |
 
-| Profile | How to start | Validation |
-|---|---|---|
-| A — Frontend and replay | `cd frontend && npm ci && npm run dev` | Chrome walkthrough with no API requests. |
-| B — Backend | Install locked dependencies, run PostgreSQL migrations, start API and worker. Run `make ci`. | Offline backend tests and actual PostgreSQL browser workflows. |
-| C — Live investigation | Owner workspace uses deterministic checks. Set the Groq key for the legacy advisory draft endpoint. | Live provider key and any external sandbox require owner configuration. |
-| D — Research | `make eval-smoke` | Development-only labelled verifier corpus. Full experiments remain pending. |
-
-## Trust boundaries
-
-The bounded verifier interprets one comparison shape. It does not execute user source or enable network tools. The legacy providers can draft and review code, and their outputs have no adjudication authority. Owner write paths and repository inspection require a bearer token. There is currently one owner identity. Use TLS and enforce access and request bounds at the reverse proxy before public exposure.
-
-This delivery excludes autonomous exploit development, vulnerability reproduction, and attack harnesses. Defensive reviews, bounded functional verification, and fail-closed verdicts are supported.
-
-ZIP intake limits compressed input to 1 MiB, expanded metadata to 2 MiB, entries to 128 and analyzed Python files to 16 KiB each. It refuses special or encrypted entries, duplicate paths, and unsafe paths. Inventory is ephemeral until the owner selects and submits source. It shows direct import declarations rather than resolved build dependencies.
-
-## Persistence and recovery
-
-Owner cases use UUIDv7 identifiers, immutable confirmed inputs, transactional event sequences, idempotency keys, and 30-second bounded-work leases with fenced completion. After three failed claims the case stops. A stale worker cannot publish. Verification restarts a bounded deterministic task from its retained input. The cursor-based event stream returns retained events and ends. The browser polls owner case status. Continuous streaming, partial checkpoints inside a node, production load measurements, and authenticated data deletion/retention controls remain pending.
-
-Appeals are linked successor cases with a corrected upper limit and a reason. One correction per completed Audit or Compare is supported. The original case and its verdict remain available. Each successor requires confirmation and independent verification.
-
-## Scope still open
-
-- General Python runtime verification, additional languages, remote sandbox onboarding, and external model validation.
-- Unified provider gateway, inference execution ledger, reservation budgets, and research-safe cache invalidation.
-- Full RDF/OWL ontology, hybrid retrieval, adjudicated precedent eligibility and evidence-correction lifecycle.
-- Full defeasible-logic rule loader, broad symbolic verification, expanded argument graph and appeal categories.
-- Live blind jury isolation, valid counterfactual ensembles, Bayesian reliability profiles, and controlled evaluation protocols.
-- Full adaptive LangGraph trial lifecycle, graph workspaces, research/observability pages, and a broader demonstration collection.
-- Deployment, owner-selected license, and production acceptance.
+[Local operation and restore](PORTFOLIO-OPERATIONS.md) · [Frozen visual acceptance](../plans/VISUAL-ACCEPTANCE.md) · [Research custody](../research/INDEPENDENT-REVIEWER-HANDOFF.md)

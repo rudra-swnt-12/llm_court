@@ -238,3 +238,15 @@ Rudra personally approved the Stage 9 visual design and interactions in Chrome a
 | Split, sealing and operator separation | Documented and checked on public artifacts | Source/family split checks, hash bindings, tamper rejection and prospective access-control checklist. External access verification and actual gold custody remain open. |
 | Research adequacy and budget | Documented | Endpoint-specific diversity and power sensitivity, and reconciled pilot and diagnostic ledgers. Feasible independent case counts and preregistration require external review. |
 | Reproduction and execution gate | Locked | Read-only pilot archive verification completed. A second operator, independent reviewed ground truth and separate owner authorization remain required. |
+
+
+## Portfolio engineering validation
+
+| Requirement | Status | Evidence and remaining gate |
+| --- | --- | --- |
+| Bounded Python expansion and scoped symbolic proof | Locally validated | Typed locals profile, parser/resource checks, 80 seeded cases and checked affine certificates. Arbitrary runtime remains disabled. |
+| Lex precision and provenance | Engineering fixture validated | Positive precision 2/3 → 2/2, recall 2/2 throughout, empty-query control passes. Historical assessments frozen. |
+| Recovery and defensive invariants | Locally validated | Four cross-process interruption stages on PostgreSQL plus existing session, publication, blind Jury, evidence and mocked provider checks. |
+| Build, connected CI and restore | Locally validated | Pinned images and non-root backend services, 23/23 executed connected Chrome, zero skips and disposable digest-matched restore. Hosted validation remains separate. |
+| Accessibility and portfolio | Validated subset | Static replay artifact and screenshots, 9/9 Linux Firefox replay tests, keyboard and automated accessibility. Manual spoken review remains open. |
+| Research custody and scope | Unchanged | Independent confirmatory evaluation remains locked pending human review and approval. |
