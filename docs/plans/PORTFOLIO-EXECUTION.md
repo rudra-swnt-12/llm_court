@@ -5,7 +5,7 @@ Implement the approved E0–E5 roadmap on the development branch. The frontend, 
 - [x] E0. Reproduce backend, frontend and connected fixture baseline.
 - [x] E1. Budget parser work and add a typed versioned finite-domain profile.
 - [x] E2. Refine precedent relevance and check mechanism provenance.
-- [ ] E3. Exercise fenced worker failure and authorization regressions.
+- [x] E3. Exercise fenced worker failure and authorization regressions.
 - [ ] E4. Separate operational services and verify build, migration and restore.
 - [ ] E5. Verify browser and assistive-technology availability and document portfolio workflows.
 
