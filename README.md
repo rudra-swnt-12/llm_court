@@ -1,10 +1,14 @@
 # LLM Court
 
-LLM Court records code investigations and derives scoped outcomes from independently checked evidence. Open the guided synthetic walkthrough or inspect the recorded live reference and its execution, knowledge, argumentation and revision graphs. The reference demonstrates a failed inclusive boundary and a verified repair, with the model assessments retained separately as advisory receipts.
+LLM Court is a multi-agent code investigation workbench. It generates, audits, compares and repairs bounded Python candidates, then records an evidence-grounded verdict with immutable revisions. A recorded trial shows an inclusive-boundary failure at age 18 and the repaired revision, with advisory model assessments preserved in the receipts.
 
-## Start with the offline replay
+[Recorded trial](docs/research/BOUNDED-OWNER-TRIAL.md) · [Supported verification and limits](docs/architecture/OPERATING-LIMITS.md) · [Release validation](docs/plans/M12-FINAL-RELEASE.md)
 
-Use the pinned frontend dependencies and serve the built files locally. This route needs no credential or API.
+![LLM Court landing page](docs/screenshots/offline-landing.png)
+
+## Run the recorded demo
+
+With Node 24 and npm, install from the lockfile and serve the static build. The guided walkthrough is synthetic. **Inspect the recorded trial** opens a historical live trial and its execution, knowledge, argumentation and revision views.
 
 ```sh
 npm ci --prefix frontend
@@ -13,21 +17,37 @@ cd frontend
 ./node_modules/.bin/vite preview --host 127.0.0.1
 ```
 
-For the connected API, PostgreSQL and worker setup, see [local operation and recovery](docs/architecture/PORTFOLIO-OPERATIONS.md). The local stack separates migrations, API and worker, uses loopback ports and keeps provider execution disabled. The connected browser fixture exercises account and community workflows against a disposable database.
+The public portfolio mode serves those replays directly from static assets. Connected accounts, public case submissions and new investigations are available through the connected setup below.
 
-## Verification profiles
+## Run the connected app natively
 
-| Request profile | Verified scope |
-| --- | --- |
-| comparison | One pure integer cutoff with less-than or less-than-or-equal, the default for existing cases. |
-| predicate | Bounded integer comparisons, Boolean combinations and simple branches. |
-| predicate_membership | Predicate behavior with literal membership. |
-| predicate_literal_match | Predicate and literal membership plus a bounded match with a wildcard fallback. |
-| predicate_locals | Opt-in, versioned single-assignment local integer/Boolean bindings and total conditional returns. Available through the existing case API. The approved frontend layout remains unchanged. |
+Use Python 3.12 with uv, Node 24, and PostgreSQL with pgvector. Create a local PostgreSQL role and database, install the `vector` extension in that database, and copy [.env.example](.env.example) to `.env` if you have no existing configuration. Set `DATABASE_URL` and an `OWNER_TOKEN` in the local file. Provider and registration flags are disabled by default.
 
-All profiles evaluate confirmed bounded scope and keep immutable revision identity. The new affine certificate subset cross-checks its derived threshold and witness against the complete retained primary observations. Any certificate outside the admitted grammar is unavailable. Submitted source is not executed. [Operating limits](docs/architecture/OPERATING-LIMITS.md)
+```sh
+(cd backend && uv sync --frozen && uv run --offline --frozen alembic upgrade head)
+npm ci --prefix frontend
+```
 
-## Evidence and validation
+Run each of the following from the repository root in a separate shell. The frontend proxies API requests on the same origin.
+
+```sh
+(cd backend && uv run --offline --frozen uvicorn app.main:app --host 127.0.0.1 --port 8000)
+(cd backend && uv run --offline --frozen python -m app.investigations.worker)
+VITE_ENABLE_OWNER_UI=true npm --prefix frontend run dev -- --host 127.0.0.1
+```
+
+Open the Vite URL. **Investigate** accepts the local owner token. Supabase account flows need a project URL, publishable key and provisioned accounts. BYOK needs a persistent server-side Fernet key. See [configuration, optional Compose and backup/restore](docs/architecture/PORTFOLIO-OPERATIONS.md).
+
+## Architecture and operating limits
+
+- **React and Vite** display the approved workspace, evidence, appeals and four graphs. FastAPI provides accounts, private investigations, redacted public snapshots and community participation.
+- **PostgreSQL and a separate LangGraph worker** store cases, revision lineage, evidence, usage and resumable checkpoints. Supabase Auth verifies accounts. Groq and BYOK settings stay on the server.
+- **Five research mechanisms** support ontology-grounded retrieval, defeasible rules, computational argumentation, scoped symbolic verification and calibrated deliberation. Mandatory deterministic evidence governs the verdict. The [recorded trial report](docs/research/BOUNDED-OWNER-TRIAL.md) documents which mechanisms participated.
+- **Bounded verification** interprets supported AST expressions over a confirmed finite domain. The opt-in typed-locals profile uses the existing API. Unsupported inputs remain inconclusive, and submitted Python is never executed. Independent confirmatory evaluation and general-purpose Python execution are deferred.
+
+[View the recorded revision graph screenshot](docs/screenshots/revision-graph.png)
+
+## Validation
 
 ```sh
 make ci eval-smoke eval-offline
@@ -35,4 +55,4 @@ make ci eval-smoke eval-offline
 npm --prefix frontend run build
 ```
 
-Start with the [portfolio release report](docs/plans/PORTFOLIO-DELIVERY.md), [milestones](docs/plans/STATUS.md), and [traceability](docs/plans/TRACEABILITY.md). The [recorded trial](docs/research/BOUNDED-OWNER-TRIAL.md) and [independent evaluation pilot](docs/research/INDEPENDENT-EVALUATION-IMPLEMENTATION.md) describe different evidence. Confirmatory evaluation awaits independent reviewers and separate custody approval. Public deployment requires owner authorization.
+See the [requirements traceability matrix](docs/plans/TRACEABILITY.md) and [independent evaluation handoff](docs/research/INDEPENDENT-REVIEWER-HANDOFF.md). The historical 12-case benchmark is regression evidence. Independent confirmatory scoring requires separate ground-truth review and custody approval.

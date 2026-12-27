@@ -25,7 +25,8 @@ ENV/
 .DS_Store
 
 # Environment variables
-.env.local
+.env.*
+!.env.example
 *.env
 
 # Logs
@@ -51,9 +52,6 @@ htmlcov/
 *.pt
 *.pth
 
-# Docker logs
-*.log
-
 # Local database data volume mapped in docker-compose
 postgres_data/
 pgdata/
@@ -61,3 +59,7 @@ pgdata/
 node_modules/
 test-results/
 playwright-report/
+
+# Local deployment and dependency caches
+.vercel/
+uv-cache/
