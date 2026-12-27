@@ -63,7 +63,9 @@ def pilot_fixtures(split: Split) -> tuple[InputBundle, LabelBundle]:
         count, start = 6, 1
     elif split == "calibration":
         patterns = (bounded_le, reversed_order, conjunction, local_assignment)
-        count, start = 10, -180
+        # The direct comparison grammar requires a nonnegative literal AST constant.
+        # Keep this calibration family eligible for synthetic probability diagnostics.
+        count, start = 10, 260
     else:
         raise ValueError("Fixture generator supports development and calibration only.")
 

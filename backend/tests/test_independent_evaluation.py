@@ -16,6 +16,8 @@ from app.research.independent_v1.contracts import (
     validate_labels,
 )
 from app.research.independent_v1.fixtures import pilot_fixtures
+from app.research.independent_v1.predict import predict
+from app.research.independent_v1.score import score
 from app.research.independent_v1.statistics import paired
 
 COMMIT = "a" * 40
@@ -148,3 +150,18 @@ for action in actions:
         [sys.executable, "-c", program, str(tmp_path)], capture_output=True, text=True, timeout=20, check=False,
     )
     assert process.returncode == 0, process.stderr
+
+
+def test_calibration_scores_only_prior_labels_on_eligible_fixtures():
+    inputs, labels = pilot_fixtures("calibration")
+    pilot = inputs.model_copy(update={"cases": inputs.cases[:3]})
+    from app.research.independent_v1.contracts import digest
+    reference = labels.model_copy(update={"cases": labels.cases[:3], "input_digest": digest(pilot)})
+    results = score(pilot, predict(pilot, "0" * 64, COMMIT), reference)
+    calibration = results["calibration"]
+    assert calibration["eligibility"]["validated_probability_forecasts"] == 6
+    assert calibration["rows"][0]["forecasts"]["dynamic"] == 0.5
+    assert calibration["rows"][2]["forecasts"]["dynamic"] == pytest.approx(2 / 3)
+    assert calibration["rows"][2]["past_eligible_observations"] == 1
+    assert all(row["weight_state"] == "INSUFFICIENT_EVIDENCE" for row in calibration["rows"])
+    assert results["mechanisms"]["certificates"]["agreement"]["rate"] == 1.0
