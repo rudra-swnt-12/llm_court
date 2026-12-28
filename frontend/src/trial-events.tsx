@@ -3,6 +3,8 @@ import { RecordedEvents } from './court-workspace'
 import type { juryPresentation } from './graph-model'
 import type { components } from './api-schema'
 
+const timelinePollMs = import.meta.env.VITE_SERVERLESS_EXECUTION === 'true' ? 5_000 : 900
+
 type TrialEvent = components['schemas']['TrialEvent']
 
 export function projectTimeline<T extends TrialEvent>(events: readonly T[]): T[] {
@@ -30,7 +32,7 @@ export function TrialTimeline({ caseId, state, jury }: { caseId: string; state: 
         cursor = incoming.at(-1)?.sequence ?? cursor
         setEvents(previous => projectTimeline([...previous, ...incoming]))
         if (state === 'queued' || state === 'running' || incoming.length === 128) {
-          timer = window.setTimeout(refresh, incoming.length === 128 ? 0 : 900)
+          timer = window.setTimeout(refresh, incoming.length === 128 ? 0 : timelinePollMs)
         }
       } catch (problem) {
         if (!controller.signal.aborted) setError(problem instanceof Error ? problem.message : 'Timeline was unavailable.')

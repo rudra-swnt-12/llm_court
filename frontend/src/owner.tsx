@@ -8,6 +8,8 @@ import { TrialTimeline } from './trial-events'
 import { IntelligencePanel, OfflineResearchSummary, TrialRelationships } from './intelligence'
 
 type Mode = 'GENERATE' | 'AUDIT' | 'REPAIR' | 'COMPARE' | 'POLICY_REVIEW'
+const statusPollMs = import.meta.env.VITE_SERVERLESS_EXECUTION === 'true' ? 4_000 : 1_200
+
 type CaseState = 'awaiting_confirmation' | 'queued' | 'running' | 'completed' | 'failed' | 'paused' | 'cancelled'
 type Criterion = { function: string; first_input: number; last_input: number; inclusive_upper: number }
 type Gate = { id: string; label: string; status: string; evidence_ids: string[] }
@@ -166,9 +168,9 @@ export function OwnerInvestigation({ initialCase, theme }: { initialCase?: strin
         failures++
         setError(problem instanceof Error ? problem.message : 'Status is temporarily unavailable.')
       }
-      next = window.setTimeout(poll, failures ? 4000 : 1200)
+      next = window.setTimeout(poll, failures ? Math.max(statusPollMs, 4_000) : statusPollMs)
     }
-    next = window.setTimeout(poll, 1200)
+    next = window.setTimeout(poll, statusPollMs)
     return () => {
       controller.abort()
       window.clearTimeout(next)
