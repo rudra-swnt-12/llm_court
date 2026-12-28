@@ -5,6 +5,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -35,6 +36,8 @@ class Investigation(Base):
     sequence: Mapped[int] = mapped_column(default=0)
     claim_epoch: Mapped[int] = mapped_column(default=0)
     lease_deadline: Mapped[int | None]
+    available_at: Mapped[int | None]
+    interrupted_leases: Mapped[int] = mapped_column(default=0, server_default=text("0"))
     result: Mapped[dict | None] = mapped_column(structured)
 
 

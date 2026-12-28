@@ -20,6 +20,7 @@ from app.community.publication import router as publication_router
 from app.core.auth import router as session_router
 from app.core.config import settings
 from app.db.session import SessionLocal
+from app.investigations.tick import router as tick_router
 
 app = FastAPI(title=settings.PROJECT_NAME)
 app.add_middleware(
@@ -38,6 +39,15 @@ async def prevent_api_caching(request: Request, call_next: RequestResponseEndpoi
     return response
 
 
+@app.exception_handler(SQLAlchemyError)
+async def unavailable_storage(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    return JSONResponse(
+        {"detail": "Investigation storage temporarily unavailable."},
+        status_code=503,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @app.exception_handler(RequestValidationError)
 async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
     errors = [
@@ -47,6 +57,7 @@ async def invalid_request(request: Request, exc: RequestValidationError) -> JSON
     return JSONResponse({"detail": errors}, status_code=422, headers={"Cache-Control": "no-store"})
 
 
+app.include_router(tick_router, prefix=settings.API_V1_STR)
 app.include_router(community_router, prefix=settings.API_V1_STR, tags=["Case community"])
 app.include_router(publication_router, prefix=settings.API_V1_STR, tags=["Case publication"])
 app.include_router(provider_router, prefix=settings.API_V1_STR, tags=["Provider settings"])
@@ -65,7 +76,7 @@ def root():
     return {"status": "Court is in session"}
 
 
-EXPECTED_SCHEMA_HEAD = "f053d87ce1a1"
+EXPECTED_SCHEMA_HEAD = "61b9fac874d2"
 
 
 @app.get("/readyz")

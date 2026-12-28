@@ -25,7 +25,7 @@ from app.investigations.live_plan import (
     owner_preview,
 )
 from app.investigations.models import Investigation
-from app.investigations.service import confirm
+from app.investigations.service import AdmissionDenied, confirm, lock_admission
 from app.services.remote_gateway import (
     AssessmentResult,
     AssessmentState,
@@ -98,6 +98,7 @@ def preview(case_id: UUID, db: Database, identity: Identity) -> LivePreview:
 
 @router.post("/authorize", status_code=202)
 def authorize(case_id: UUID, data: Consent, db: Database, identity: Identity) -> LiveReceipt:
+    lock_admission(db)
     case = db.scalar(select(Investigation).where(
         Investigation.id == str(case_id), Investigation.owner_id == identity.id,
     ).with_for_update())
@@ -118,7 +119,10 @@ def authorize(case_id: UUID, data: Consent, db: Database, identity: Identity) ->
     db.add(LiveTrialGrant(case_id=case.id, owner_id=identity.id, key_version=setting.key_version,
                          consent_digest=exact, selected_model=setting.model, authorized_at=int(time()),
                          schedule=[{"slot": item.slot, "role": item.role, "model": item.model.name} for item in plan.calls]))
-    confirmed = confirm(db, case.id)
+    try:
+        confirmed = confirm(db, case.id)
+    except AdmissionDenied as error:
+        raise HTTPException(error.status, str(error)) from None
     if confirmed is None:
         raise HTTPException(409, "The case could not be confirmed.")
     return LiveReceipt(case_id=case.id, run_state=confirmed.state)

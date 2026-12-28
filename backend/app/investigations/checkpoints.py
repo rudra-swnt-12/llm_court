@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.investigations.contracts import State
 from app.investigations.models import Investigation, TrialNodeCheckpoint
 from app.investigations.service import LEASE_SECONDS, Claim, add_event
+from app.investigations.slicing import SliceBudget
 
 PIPELINE_VERSION = "owner-langgraph/v1"
 
@@ -28,7 +29,7 @@ def owned_case(db: Session, claim: Claim, now: int) -> Investigation:
 
 
 def checkpoint_for(
-    factory: Callable[[], Session], claim: Claim, clock: Callable[[], int],
+    factory: Callable[[], Session], claim: Claim, clock: Callable[[], int], budget: SliceBudget | None = None,
 ) -> Callable[[str, Callable[[], dict]], dict]:
     def run_stage(node: str, run: Callable[[], dict]) -> dict:
         with factory() as db:
@@ -41,6 +42,8 @@ def checkpoint_for(
                 case.lease_deadline = clock() + LEASE_SECONDS
                 db.commit()
                 return payload
+            if budget is not None:
+                budget.start_node()
             case.lease_deadline = clock() + LEASE_SECONDS
             db.commit()
         payload = run()

@@ -3,13 +3,15 @@ from dataclasses import dataclass
 from hashlib import sha256
 from time import time
 
-from sqlalchemy import select, update
+from sqlalchemy import case as sql_case
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from uuid_utils import uuid7
 
 from app.accounts.models import LEGACY_OWNER
 from app.community.models import CommunityEntry
+from app.core.config import settings
 from app.court.lex import Precedent
 from app.court.reliability import ReliabilitySnapshot
 from app.investigations.advisory import (
@@ -168,7 +170,47 @@ def open_appeal(db: Session, case_id: str, data: AppealRequest, key: str, owner_
     )
 
 
+class AdmissionDenied(ValueError):
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+
+
+def lock_admission(db: Session) -> None:
+    if settings.SERVERLESS_EXECUTION:
+        # Serialize short admission and claim transactions across function instances.
+        db.execute(select(func.pg_advisory_xact_lock(181713084)))
+
+
+def check_admission(db: Session, case: Investigation, *, first_confirmation: bool) -> None:
+    active = Investigation.state.in_((State.QUEUED, State.RUNNING, State.PAUSED))
+    if db.scalar(select(Investigation.id).where(
+        active, Investigation.owner_id == case.owner_id, Investigation.id != case.id,
+    ).limit(1)):
+        raise AdmissionDenied(409, "Finish or cancel your current investigation before starting another.")
+    if not first_confirmation:
+        return
+    if (db.scalar(select(func.count()).select_from(Investigation).where(active)) or 0) >= settings.SERVERLESS_MAX_ACTIVE:
+        raise AdmissionDenied(429, "The investigation queue is full. Try again after a case finishes.")
+    today = (int(time()) // 86400) * 86400
+    events = select(func.count()).select_from(InvestigationEvent).where(
+        InvestigationEvent.kind == "criteria.confirmed", InvestigationEvent.timestamp >= today,
+    )
+    if (db.scalar(events) or 0) >= settings.SERVERLESS_DAILY_CASES:
+        raise AdmissionDenied(429, "The shared investigation limit has been reached. Try again after midnight UTC.")
+    own_events = events.join(Investigation, Investigation.id == InvestigationEvent.case_id).where(
+        Investigation.owner_id == case.owner_id,
+    )
+    if (db.scalar(own_events) or 0) >= settings.SERVERLESS_DAILY_OWNER_CASES:
+        raise AdmissionDenied(429, "Your daily investigation limit has been reached. Try again after midnight UTC.")
+
+
 def confirm(db: Session, case_id: str) -> Investigation | None:
+    if settings.SERVERLESS_EXECUTION:
+        lock_admission(db)
+        current = db.get(Investigation, case_id, populate_existing=True)
+        if current is not None and current.state == State.AWAITING_CONFIRMATION:
+            check_admission(db, current, first_confirmation=True)
     case = db.scalar(
         update(Investigation)
         .where(Investigation.id == case_id, Investigation.state == State.AWAITING_CONFIRMATION)
@@ -198,9 +240,14 @@ CONTROL_TRANSITIONS = {
 
 def control_trial(db: Session, case_id: str, action: TrialAction) -> Investigation | None:
     allowed, destination, event = CONTROL_TRANSITIONS[action]
+    if settings.SERVERLESS_EXECUTION and action is TrialAction.RESUME:
+        lock_admission(db)
+        current = db.get(Investigation, case_id, populate_existing=True)
+        if current is not None and current.state == State.PAUSED:
+            check_admission(db, current, first_confirmation=False)
     case = db.scalar(
         update(Investigation).where(Investigation.id == case_id, Investigation.state.in_(allowed))
-        .values(state=destination, lease_deadline=None, sequence=Investigation.sequence + 1)
+        .values(state=destination, lease_deadline=None, available_at=None, sequence=Investigation.sequence + 1)
         .returning(Investigation)
     )
     if case is None:
@@ -221,9 +268,19 @@ def control_trial(db: Session, case_id: str, action: TrialAction) -> Investigati
 
 
 def acquire(db: Session, now: int) -> Claim | None:
-    eligible = (Investigation.state == State.QUEUED) | (
-        (Investigation.state == State.RUNNING) & (Investigation.lease_deadline <= now)
+    lock_admission(db)
+    if settings.SERVERLESS_EXECUTION:
+        running = db.scalar(select(func.count()).select_from(Investigation).where(
+            Investigation.state == State.RUNNING, Investigation.lease_deadline > now,
+        ))
+        if (running or 0) >= settings.SERVERLESS_MAX_RUNNING:
+            db.rollback()
+            return None
+    expired = (Investigation.state == State.RUNNING) & (Investigation.lease_deadline <= now)
+    due = (Investigation.state == State.QUEUED) & or_(
+        Investigation.available_at.is_(None), Investigation.available_at <= now,
     )
+    eligible = due | expired
     candidate = (
         select(Investigation.id).where(eligible).order_by(Investigation.id).limit(1)
         .with_for_update(skip_locked=True).scalar_subquery()
@@ -231,7 +288,10 @@ def acquire(db: Session, now: int) -> Claim | None:
     case = db.scalar(
         update(Investigation).where(Investigation.id == candidate, eligible)
         .values(
-            state=State.RUNNING, lease_deadline=now + LEASE_SECONDS,
+            state=State.RUNNING, lease_deadline=now + LEASE_SECONDS, available_at=None,
+            interrupted_leases=sql_case(
+                (expired, Investigation.interrupted_leases + 1), else_=Investigation.interrupted_leases,
+            ),
             claim_epoch=Investigation.claim_epoch + 1, sequence=Investigation.sequence + 1,
         )
         .returning(Investigation)
@@ -239,7 +299,7 @@ def acquire(db: Session, now: int) -> Claim | None:
     if case is None:
         db.rollback()
         return None
-    if case.claim_epoch > MAX_CLAIM_ATTEMPTS:
+    if case.interrupted_leases >= MAX_CLAIM_ATTEMPTS:
         case.state = State.FAILED
         case.lease_deadline = None
         add_event(db, case, "trial.failed", "Verification stopped after repeated expired worker leases.")
@@ -249,6 +309,26 @@ def acquire(db: Session, now: int) -> Claim | None:
     claim = Claim(case.id, case.claim_epoch, case.request, persisted_envelope(db, case))
     db.commit()
     return claim
+
+
+def yield_claim(db: Session, claim: Claim, now: int, resume_at: int | None) -> bool:
+    case = db.scalar(
+        update(Investigation).where(
+            Investigation.id == claim.case_id, Investigation.state == State.RUNNING,
+            Investigation.claim_epoch == claim.epoch, Investigation.lease_deadline > now,
+        ).values(
+            state=State.QUEUED, lease_deadline=None, available_at=resume_at, interrupted_leases=0,
+            sequence=Investigation.sequence + 1,
+        ).returning(Investigation)
+    )
+    if case is None:
+        db.rollback()
+        return False
+    message = ("Waiting for provider capacity before continuation." if resume_at is not None
+               else "The saved investigation is queued for its next execution unit.")
+    add_event(db, case, "trial.continuation.queued", message)
+    db.commit()
+    return True
 
 
 def prepare_completion(db: Session, claim: Claim, now: int, result: dict) -> bool:

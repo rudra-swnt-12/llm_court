@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from shutil import which
 from subprocess import run
 from time import perf_counter_ns
 
@@ -244,7 +245,7 @@ def evaluate(split: str, version: str = "v2") -> dict:
             "seed_derivation": "deterministic trial-id fingerprint",
             "model_configuration": [model.model_dump(mode="json") for model in MODELS],
             "repository_commit": run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
-            .stdout.strip(),
+            .stdout.strip() if which("git") else "",
             "live_calls": 0, "limits": protocol["rules"],
             "interpretation": "Synthetic fixture coverage only. Wilson intervals are descriptive and do not establish independence.",
         },

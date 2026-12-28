@@ -19,13 +19,15 @@ from app.investigations.service import (
     complete,
     prepare_completion,
     prepared_result,
+    yield_claim,
 )
+from app.investigations.slicing import SliceBudget, SliceDeferred
 from app.investigations.trials import eligible_precedents
 
 logger = logging.getLogger(__name__)
 
 
-def run_once() -> bool:
+def run_once(*, budget: SliceBudget | None = None) -> bool:
     with SessionLocal() as db:
         claim = acquire(db, int(time()))
     if claim is None:
@@ -45,16 +47,20 @@ def run_once() -> bool:
                 profiles = previous_profiles(db, case.owner_id)
                 live_trial = db.get(LiveTrialGrant, claim.case_id) is not None
             with (http_client() if settings.ENABLE_ACCOUNT_LIVE_INFERENCE else nullcontext()) as client:
-                live = runtime_for(SessionLocal, claim, client) if client is not None else None
+                live = runtime_for(SessionLocal, claim, client, budget=budget) if client is not None else None
                 result = run_graph(
                     GraphInputs(request=validated, trial=claim.trial, precedents=precedents, profiles=profiles,
                                 legacy_advice=advice, live_trial=live_trial),
-                    checkpoint_for(SessionLocal, claim, lambda: int(time())),
+                    checkpoint_for(SessionLocal, claim, lambda: int(time()), budget),
                     advisory=live.run_stage if live is not None else None,
                 )
             with SessionLocal() as db:
                 if not prepare_completion(db, claim, int(time()), result):
                     return True
+    except SliceDeferred as deferred:
+        with SessionLocal() as db:
+            yield_claim(db, claim, int(time()), deferred.resume_at)
+        return True
     except LeaseLost:
         return True
     except SQLAlchemyError:

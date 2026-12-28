@@ -35,6 +35,7 @@ from app.investigations.intelligence import InvestigationIntelligence
 from app.investigations.ledger import TrialLedger
 from app.investigations.models import Investigation, InvestigationEvent
 from app.investigations.service import (
+    AdmissionDenied,
     AppealConflict,
     IdempotencyConflict,
     InvalidTrialTransition,
@@ -84,7 +85,10 @@ def create_case(
 @router.post("/{case_id}/criteria/confirm", status_code=202)
 def confirm_criteria(case_id: UUID, db: Database, identity: Identity):
     owned_case(db, case_id, identity.id)
-    case = confirm(db, str(case_id))
+    try:
+        case = confirm(db, str(case_id))
+    except AdmissionDenied as error:
+        raise HTTPException(error.status, str(error)) from None
     if case is None:
         raise HTTPException(404, "Investigation not found.")
     return serialize(case)
@@ -110,6 +114,8 @@ def apply_control(case_id: UUID, request: TrialControl, db: Database, identity: 
     owned_case(db, case_id, identity.id)
     try:
         case = control_trial(db, str(case_id), request.action)
+    except AdmissionDenied as error:
+        raise HTTPException(error.status, str(error)) from None
     except InvalidTrialTransition as error:
         raise HTTPException(409, str(error)) from None
     if case is None:

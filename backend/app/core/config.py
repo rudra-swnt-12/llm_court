@@ -1,10 +1,17 @@
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    SERVERLESS_EXECUTION: bool = False
+    SERVERLESS_TICK_SECRET: SecretStr | None = None
+    SERVERLESS_MAX_RUNNING: int = Field(default=1, ge=1, le=4)
+    SERVERLESS_MAX_ACTIVE: int = Field(default=8, ge=1, le=16)
+    SERVERLESS_DAILY_CASES: int = Field(default=8, ge=1, le=20)
+    SERVERLESS_DAILY_OWNER_CASES: int = Field(default=2, ge=1, le=8)
+
     ENABLE_ACCOUNT_LIVE_INFERENCE: bool = False
     ENABLE_LEGACY_REMOTE_INFERENCE: bool = False
     ENABLE_BYOK_METADATA_CHECKS: bool = False

@@ -23,6 +23,7 @@ from app.investigations.live_plan import (
 )
 from app.investigations.models import Investigation
 from app.investigations.service import LEASE_SECONDS, Claim
+from app.investigations.slicing import SliceBudget, SliceDeferred
 from app.services.remote_gateway import (
     AccountPermit,
     AssessmentResult,
@@ -42,10 +43,12 @@ class LiveRuntime:
         self, factory: Callable[[], Session], claim: Claim, grant: LiveTrialGrant, plan: LivePlan,
         registry: Registry, client: httpx.Client, *,
         clock: Callable[[], int] = lambda: int(time()), sleeper: Callable[[float], None] = sleep,
+        budget: SliceBudget | None = None,
     ):
         self.factory, self.claim, self.plan, self.registry, self.client = factory, claim, plan, registry, client
         self.permit = AccountPermit(grant.owner_id, grant.key_version)
         self.clock, self.sleeper = clock, sleeper
+        self.budget = budget
 
     def renew(self, db: Session) -> Investigation:
         case = owned_case(db, self.claim, self.clock())
@@ -88,6 +91,8 @@ class LiveRuntime:
             ).limit(1))
             if failed is not None:
                 return "BLOCKED"
+            if self.budget is not None:
+                self.budget.start_provider()
             db.add(LiveTrialSlot(case_id=self.claim.case_id, slot=call.slot, started_at=self.clock(), state="STARTED"))
             db.commit()
             return "RESERVED"
@@ -113,6 +118,8 @@ class LiveRuntime:
                                     verified_context=call.verified_context)
             if result.state != AssessmentState.QUOTA_WAIT or result.attempts or result.retry_after is None:
                 return result
+            if self.budget is not None:
+                return result
             due = self.clock() + result.retry_after
             if due > wait_until:
                 return result
@@ -132,6 +139,12 @@ class LiveRuntime:
             slot = db.get(LiveTrialSlot, (self.claim.case_id, call.slot))
             if slot is None or slot.state != "STARTED":
                 raise LeaseLost("The live slot is no longer reserved by this trial.")
+            if (self.budget is not None and result.state is AssessmentState.QUOTA_WAIT and not result.attempts
+                    and result.retry_after is not None and 0 < result.retry_after <= 62):
+                # The ledger declined before reserving or sending. This exact slot can safely wait.
+                db.delete(slot)
+                db.commit()
+                raise SliceDeferred(self.clock() + result.retry_after)
             slot.state = result.state.value
             slot.result = result.model_dump(mode="json")
             slot.elapsed_ms = round((monotonic() - start) * 1000)
@@ -139,7 +152,9 @@ class LiveRuntime:
         return result.state is AssessmentState.COMPLETED
 
 
-def runtime_for(factory: Callable[[], Session], claim: Claim, client: httpx.Client) -> LiveRuntime | None:
+def runtime_for(
+    factory: Callable[[], Session], claim: Claim, client: httpx.Client, *, budget: SliceBudget | None = None,
+) -> LiveRuntime | None:
     if not settings.ENABLE_ACCOUNT_LIVE_INFERENCE:
         return None
     registry = pilot_registry()
@@ -162,4 +177,4 @@ def runtime_for(factory: Callable[[], Session], claim: Claim, client: httpx.Clie
         expected = [{"slot": call.slot, "role": call.role, "model": call.model.name} for call in plan.calls]
         if consent_digest(plan, grant.owner_id, grant.key_version) != grant.consent_digest or grant.schedule != expected:
             return None
-        return LiveRuntime(factory, claim, grant, plan, registry, client)
+        return LiveRuntime(factory, claim, grant, plan, registry, client, budget=budget)
