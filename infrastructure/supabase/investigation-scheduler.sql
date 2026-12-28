@@ -1,5 +1,6 @@
 -- Run as the project database administrator after Alembic and preview verification.
 -- Provision llm_court_tick_url and llm_court_tick_secret via the Supabase Vault UI.
+-- On a protected Preview, also configure llm_court_preview_bypass in Vault.
 -- The URL is the full HTTPS URL of the protected internal tick, including the path.
 -- Do not enable this job for a database reached by an unrelated deployment.
 
@@ -15,7 +16,11 @@ select cron.schedule(
         headers := jsonb_build_object(
             'Authorization', 'Bearer ' || credential.decrypted_secret,
             'Content-Type', 'application/json'
-        ),
+        ) || coalesce((
+            select jsonb_build_object('x-vercel-protection-bypass', decrypted_secret)
+            from vault.decrypted_secrets
+            where name = 'llm_court_preview_bypass'
+        ), '{}'::jsonb),
         body := '{}'::jsonb,
         timeout_milliseconds := 60000
     )

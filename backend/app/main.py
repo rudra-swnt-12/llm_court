@@ -76,7 +76,7 @@ def root():
     return {"status": "Court is in session"}
 
 
-EXPECTED_SCHEMA_HEAD = "61b9fac874d2"
+EXPECTED_SCHEMA_HEAD = "8a1fab3dc512"
 
 
 @app.get("/readyz")

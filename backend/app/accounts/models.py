@@ -20,3 +20,10 @@ class AccountSession(Base):
     digest: Mapped[str] = mapped_column(String(64), primary_key=True)
     account_id: Mapped[str] = mapped_column(ForeignKey("court_accounts.id", ondelete="CASCADE"), index=True)
     expires_at: Mapped[int] = mapped_column(index=True)
+
+
+class AuthMinute(Base):
+    __tablename__ = "court_auth_minutes"
+
+    minute: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    attempts: Mapped[int]

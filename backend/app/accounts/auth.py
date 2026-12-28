@@ -11,10 +11,11 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, SecretStr, StringConstraints
 from sqlalchemy import delete
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.accounts.models import LEGACY_OWNER, Account, AccountSession
+from app.accounts.models import LEGACY_OWNER, Account, AccountSession, AuthMinute
 from app.core.auth import COOKIE as OWNER_COOKIE
 from app.core.auth import (
     LOOPBACK_NAMES,
@@ -66,7 +67,21 @@ def browser_write(request: Request) -> bool:
     return secure
 
 
-def rate_limit(request: Request) -> None:
+def rate_limit(request: Request, db: Session) -> None:
+    if settings.SERVERLESS_EXECUTION:
+        minute = int(time()) // 60
+        allowed = db.scalar(
+            insert(AuthMinute).values(minute=minute, attempts=1).on_conflict_do_update(
+                index_elements=[AuthMinute.minute],
+                set_={"attempts": AuthMinute.attempts + 1},
+                where=AuthMinute.attempts < 30,
+            ).returning(AuthMinute.attempts)
+        )
+        db.execute(delete(AuthMinute).where(AuthMinute.minute < minute - 60))
+        db.commit()
+        if allowed is None:
+            raise HTTPException(429, "Sign-in is temporarily busy. Try again in a minute.")
+        return
     address = request.client.host if request.client else "unknown"
     now = int(time())
     with limit_lock:
@@ -152,14 +167,14 @@ def supabase_account(email: str, password: str, *, register: bool) -> str | None
 
 
 @router.post("/register", status_code=202)
-def register(data: EmailLogin, request: Request, response: Response) -> None:
+def register(data: EmailLogin, request: Request, response: Response, db: Database) -> None:
     browser_write(request)
     if not settings.ENABLE_ACCOUNT_REGISTRATION:
         raise HTTPException(403, "Registration is currently closed.")
     password = data.password.get_secret_value()
     if not 12 <= len(password) <= 128:
         raise HTTPException(422, "Use a password between 12 and 128 characters.")
-    rate_limit(request)
+    rate_limit(request, db)
     supabase_account(data.email, password, register=True)
     response.headers["Cache-Control"] = "no-store"
 
@@ -169,7 +184,7 @@ def login(data: EmailLogin, request: Request, db: Database) -> Response:
     secure = browser_write(request)
     if not 1 <= len(data.password.get_secret_value()) <= 128:
         raise HTTPException(401, "Email or password could not be verified.")
-    rate_limit(request)
+    rate_limit(request, db)
     account_id = supabase_account(data.email, data.password.get_secret_value(), register=False)
     if account_id is None:
         raise HTTPException(503, "Authentication identity could not be confirmed.")

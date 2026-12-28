@@ -37,6 +37,18 @@ jobs:
       - run: ./scripts/api-types.sh --check
       - name: PostgreSQL process-recovery drill
         run: cd backend && COURT_DISPOSABLE_POSTGRES_DSN="$DATABASE_URL" PYTHONPATH=. uv run --offline --frozen python tests/portfolio_recovery.py
+      - name: Serverless PostgreSQL continuation and authorization
+        env:
+          PGPASSWORD: gavel
+          DATABASE_URL: postgresql://judge:gavel@localhost:5432/llm_court_serverless
+          ENABLE_ACCOUNT_LIVE_INFERENCE: "false"
+        run: |
+          createdb -h localhost -U judge llm_court_serverless
+          cd backend
+          uv run --offline --frozen alembic upgrade head
+          uv run --offline --frozen alembic check
+          export SERVERLESS_TICK_SECRET="$(uv run --offline --frozen python -c 'from secrets import token_urlsafe; print(token_urlsafe(32))')"
+          SERVERLESS_EXECUTION=true PYTHONPATH=.:tests uv run --offline --frozen python tests/portfolio_serverless.py
       - run: cd frontend && npx playwright install --with-deps chromium
       - name: Connected Chromium for owner, account and community
         run: ./scripts/connected-browser.sh

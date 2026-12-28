@@ -6,15 +6,20 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from time import time
 
+from browser_auth_fixture import app
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 
 from app.accounts.auth import COOKIE
+from app.accounts.models import AuthMinute
 from app.core.config import settings
 from app.db.session import SessionLocal
-from app.investigations.models import Investigation, InvestigationEvent, TrialNodeCheckpoint
+from app.investigations.models import (
+    Investigation,
+    InvestigationEvent,
+    TrialNodeCheckpoint,
+)
 from app.verification.record_demo import CRITERION, REVISIONS
-from browser_auth_fixture import app
 
 ORIGIN = "https://court.example"
 CASES = "/api/v1/cases"
@@ -58,6 +63,10 @@ def invoke_scheduler():
 
 
 def main():
+    from sqlalchemy.engine import make_url
+
+    dsn = make_url(os.environ["DATABASE_URL"])
+    assert dsn.host in {"127.0.0.1", "localhost"} and (dsn.database or "").startswith("llm_court_serverless")
     assert settings.SERVERLESS_EXECUTION
     assert settings.SERVERLESS_TICK_SECRET is not None
     assert not settings.ENABLE_ACCOUNT_LIVE_INFERENCE
@@ -117,9 +126,19 @@ def main():
             InvestigationEvent.case_id == active, InvestigationEvent.kind == "trial.completed",
         ))
         assert terminal_events == 1
-    assert os.environ["DATABASE_URL"]
+        minute = int(time()) // 60
+        from sqlalchemy.dialects.postgresql import insert
+
+        db.execute(insert(AuthMinute).values(minute=minute, attempts=30).on_conflict_do_update(
+            index_elements=[AuthMinute.minute], set_={"attempts": 30},
+        ))
+        db.commit()
+    with TestClient(app, base_url=ORIGIN) as guest:
+        overloaded = guest.post("/api/v1/account/login", headers=ORIGIN_HEADER,
+                                json={"email": "extra@example.test", "password": "local-browser-test"})
+        assert overloaded.status_code == 429
     print("PASS scheduler authentication, concurrent admission, isolated sessions, cross-process completion, "
-          "expired lease recovery, original and repaired verdicts, daily cap and revocation")
+          "expired lease recovery, original and repaired verdicts, daily cap, login throttle and revocation")
 
 
 if __name__ == "__main__":

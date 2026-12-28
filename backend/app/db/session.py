@@ -1,11 +1,18 @@
+from pathlib import Path
+
 from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 
 if settings.SERVERLESS_EXECUTION:
-    engine = create_engine(settings.DATABASE_URL, poolclass=NullPool, connect_args={"connect_timeout": 5})
+    url = make_url(settings.DATABASE_URL)
+    connect_args: dict[str, int | str] = {"connect_timeout": 5}
+    if url.host and url.host.endswith(".pooler.supabase.com"):
+        connect_args.update(sslmode="verify-full", sslrootcert=str(Path(__file__).with_name("supabase-ca.crt")))
+    engine = create_engine(url, poolclass=NullPool, connect_args=connect_args)
 else:
     engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
 
