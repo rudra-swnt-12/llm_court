@@ -7,8 +7,8 @@ Deliver the connected application on the existing Vercel project while retaining
 ## Progress
 
 - [x] 2026-12-28. Created `deployment/serverless` from validated `b97857b`. Verified published platform capabilities.
-- [ ] Implement and test resumable slices, admission limits, and a private scheduler entry point.
-- [ ] Verify a clean Vercel preview build and provision the hosted database, scheduler and credentials.
+- [x] 2026-12-28. Implemented and tested resumable slices, transactional admission and scheduler authorization.
+- [x] 2026-12-28. Verified a protected Vercel Preview, migrated the existing Supabase project and configured its scheduler and restricted runtime role.
 - [ ] Complete authenticated hosted acceptance and obtain separate approval for the exact live inference manifest.
 - [ ] Promote only after acceptance. Record the exact rollback deployment.
 
@@ -36,4 +36,8 @@ Disable and remove the named Cron job before reverting the public alias to the p
 
 ## Outcome
 
-Hosted Supabase database access and the exact live inference approval remain pending.
+Hosted PostgreSQL 17.12 exposed 60 connections. The application schema was empty before migration and both pre-existing Auth users were preserved. Hosted schema `8a1fab3dc512` has pgvector 0.8.2. The protected preview deployed one Python function, reported ready, and retained the public replay.
+
+Real accounts verified login, sign-out, cookie attributes, registration closure, privacy, CSRF, publication, blind Jury and community contributions. An actual Cron-driven repair finished with both client sessions closed. Initial scheduler attempts reached the HTTP extension default of five seconds. The supported timeout configuration restored progress from queued checkpoints. The default pg_net grants were unsuitable for transporting an authorization header, so the implementation uses the bounded synchronous HTTP extension and keeps Vault secrets outside browser roles.
+
+The approved hosted live trial is tracked separately from the deterministic qualification run and mocked recovery fixtures.

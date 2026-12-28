@@ -270,6 +270,8 @@ def stream_events(
         follow_case(request, str(case_id), last_event_id, identity.id) if follow
         else iter(frame for _, frame in retained_frames(db, str(case_id), last_event_id))
     )
+    # The follow generator opens short-lived sessions for each cursor read.
+    db.rollback()
     return StreamingResponse(
         frames, media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )

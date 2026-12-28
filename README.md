@@ -2,7 +2,7 @@
 
 LLM Court is a multi-agent code investigation workbench. It generates, audits, compares and repairs bounded Python candidates, then records an evidence-grounded verdict with immutable revisions. A recorded trial shows an inclusive-boundary failure at age 18 and the repaired revision, with advisory model assessments preserved in the receipts.
 
-[Recorded trial](docs/research/BOUNDED-OWNER-TRIAL.md) · [Supported verification and limits](docs/architecture/OPERATING-LIMITS.md) · [Release validation](docs/plans/M12-FINAL-RELEASE.md)
+[Hosted LLM Court](https://llm-court-blond.vercel.app) · [Recorded trial](docs/research/BOUNDED-OWNER-TRIAL.md) · [Supported verification and limits](docs/architecture/OPERATING-LIMITS.md) · [Release validation](docs/plans/M12-FINAL-RELEASE.md)
 
 ![LLM Court landing page](docs/screenshots/offline-landing.png)
 
@@ -17,7 +17,7 @@ cd frontend
 ./node_modules/.bin/vite preview --host 127.0.0.1
 ```
 
-The public portfolio mode serves those replays directly from static assets. Connected accounts, public case submissions and new investigations are available through the connected setup below.
+Hosted replay is available without signing in. The connected release uses Vercel FastAPI and Supabase; see [serverless operation and rollback](docs/architecture/SERVERLESS-OPERATIONS.md). Native operation remains available below.
 
 ## Run the connected app natively
 
