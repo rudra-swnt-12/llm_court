@@ -1,44 +1,57 @@
--- Run as the project database administrator after Alembic and preview verification.
--- Provision llm_court_tick_url and llm_court_tick_secret via the Supabase Vault UI.
--- On a protected Preview, also configure llm_court_preview_bypass in Vault.
--- The URL is the full HTTPS URL of the protected internal tick, including the path.
--- Do not enable this job for a database reached by an unrelated deployment.
+-- Execute with the project database administrator after Alembic.
+-- Store llm_court_tick_url and llm_court_tick_secret in Supabase Vault.
+-- A protected Preview also uses llm_court_preview_bypass.
+-- The HTTP extension does not persist the request headers in a queue.
 
 create extension if not exists pg_cron;
-create extension if not exists pg_net;
+create extension if not exists http with schema extensions;
 
 select cron.schedule(
     'llm-court-investigation-tick',
     '20 seconds',
     $job$
-    select net.http_post(
-        url := endpoint.decrypted_secret,
-        headers := jsonb_build_object(
-            'Authorization', 'Bearer ' || credential.decrypted_secret,
-            'Content-Type', 'application/json'
-        ) || coalesce((
-            select jsonb_build_object('x-vercel-protection-bypass', decrypted_secret)
-            from vault.decrypted_secrets
-            where name = 'llm_court_preview_bypass'
-        ), '{}'::jsonb),
-        body := '{}'::jsonb,
-        timeout_milliseconds := 60000
-    )
-    from vault.decrypted_secrets as endpoint
-    cross join vault.decrypted_secrets as credential
-    where endpoint.name = 'llm_court_tick_url'
-      and credential.name = 'llm_court_tick_secret'
-      and endpoint.decrypted_secret like 'https://%/api/v1/internal/investigations/tick'
-      and exists (
-          select 1
-          from public.investigations
-          where (state = 'queued' and (available_at is null or available_at <= extract(epoch from now())))
-             or (state = 'running' and lease_deadline <= extract(epoch from now()))
-      )
+    do $tick$
+    declare
+        endpoint text;
+        credential text;
+        bypass text;
+        headers extensions.http_header[];
+        result_status integer;
+    begin
+        if not exists (
+            select 1 from public.investigations
+            where (state = 'queued' and (available_at is null or available_at <= extract(epoch from now())))
+               or (state = 'running' and lease_deadline <= extract(epoch from now()))
+        ) then
+            return;
+        end if;
+        select decrypted_secret into strict endpoint
+            from vault.decrypted_secrets where name = 'llm_court_tick_url';
+        select decrypted_secret into strict credential
+            from vault.decrypted_secrets where name = 'llm_court_tick_secret';
+        select decrypted_secret into bypass
+            from vault.decrypted_secrets where name = 'llm_court_preview_bypass';
+
+        if endpoint not like 'https://%/api/v1/internal/investigations/tick' then
+            raise exception 'Invalid LLM Court scheduler endpoint.';
+        end if;
+        headers := array[extensions.http_header('Authorization', 'Bearer ' || credential)];
+        if bypass is not null then
+            headers := array_append(headers, extensions.http_header('x-vercel-protection-bypass', bypass));
+        end if;
+
+        perform extensions.http_set_curlopt('CURLOPT_CONNECTTIMEOUT_MS', '5000');
+        perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '45000');
+        select status into result_status
+        from extensions.http(('POST', endpoint, headers, 'application/json', '{}')::extensions.http_request);
+        if result_status is distinct from 200 then
+            raise exception 'LLM Court scheduler returned HTTP %.', result_status;
+        end if;
+    end
+    $tick$;
     $job$
 );
 
--- Supabase Cron stores execution history in PostgreSQL. Bound this app job's history.
 select cron.schedule(
     'llm-court-prune-schedule-history',
     '17 3 * * *',
